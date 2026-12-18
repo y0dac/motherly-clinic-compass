@@ -103,7 +103,7 @@ describe("mapDoctor", () => {
       schedule("السبت", "10:00:00", "16:00:00"),
       { ...schedule("الأحد", "09:00:00", "10:00:00"), doctor_id: "other-doc" },
     ]);
-    expect(view.schedule).toEqual([
+    expect(view.schedule).toMatchObject([
       { day: "السبت", from: "10:00", to: "16:00" },
       { day: "الأربعاء", from: "12:00", to: "18:00" },
     ]);

@@ -1,21 +1,18 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { usePreferences } from "@/components/Preferences";
-import {
-  FieldError,
-  PasswordField,
-  focusFirstInvalid,
-  inputClassName,
-} from "@/components/form-fields";
-import { authErrorKey, fetchRole, roleHome } from "@/lib/auth";
+import { Field, PasswordField, focusFirstInvalid } from "@/components/form-fields";
+import { Notice } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { authErrorKey } from "@/lib/auth";
 import { validateEmail, validatePassword } from "@/lib/validation";
 
 type FieldErrors = { email?: string | undefined; password?: string | undefined };
 
-export function SignInForm({ highlighted = false }: { highlighted?: boolean }) {
+/** Form only; the surrounding card and heading belong to the page. */
+export function SignInForm() {
   const { t } = usePreferences();
-  const navigate = useNavigate();
   const emailRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -47,9 +44,10 @@ export function SignInForm({ highlighted = false }: { highlighted?: boolean }) {
     setSubmitting(true);
     setError("");
     setNotice("");
+    let signedIn = false;
 
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -57,12 +55,12 @@ export function SignInForm({ highlighted = false }: { highlighted?: boolean }) {
         setError(t(authErrorKey(signInError, "تعذر تسجيل الدخول.")));
         return;
       }
-      const role = data.user ? await fetchRole(data.user.id) : null;
-      await navigate({ to: role ? roleHome[role] : "/" });
+      // The page redirects once the session and role arrive; stay busy until then.
+      signedIn = true;
     } catch (signInError) {
       setError(t(authErrorKey(signInError as Error, "تعذر تسجيل الدخول.")));
     } finally {
-      setSubmitting(false);
+      if (!signedIn) setSubmitting(false);
     }
   }
 
@@ -97,78 +95,52 @@ export function SignInForm({ highlighted = false }: { highlighted?: boolean }) {
   }
 
   return (
-    <section
-      id="sign-in"
-      className={`scroll-mt-6 rounded-2xl border bg-card p-5 shadow-soft transition sm:p-6 ${
-        highlighted ? "border-primary ring-2 ring-primary/40" : ""
-      }`}
-    >
-      <h2 className="text-xl font-semibold">{t("تسجيل الدخول")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t("أدخل بريدك وكلمة المرور للوصول إلى صفحتك.")}
-      </p>
+    <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
+      <div className="grid gap-5">
+        <Field
+          label={t("البريد الإلكتروني")}
+          error={fieldErrors.email}
+          errorId="sign-in-email-error"
+        >
+          <Input
+            ref={emailRef}
+            id="sign-in-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "sign-in-email-error" : undefined}
+            onChange={() => clearFieldError("email")}
+          />
+        </Field>
+        <Field
+          label={t("كلمة المرور")}
+          error={fieldErrors.password}
+          errorId="sign-in-password-error"
+        >
+          <PasswordField
+            name="password"
+            autoComplete="current-password"
+            required
+            error={fieldErrors.password}
+            errorId="sign-in-password-error"
+            onChange={() => clearFieldError("password")}
+          />
+        </Field>
+      </div>
 
-      <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("البريد الإلكتروني")}
-            <input
-              ref={emailRef}
-              id="sign-in-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              aria-invalid={!!fieldErrors.email}
-              aria-describedby={fieldErrors.email ? "sign-in-email-error" : undefined}
-              onChange={() => clearFieldError("email")}
-              className={inputClassName}
-            />
-            <FieldError id="sign-in-email-error" message={fieldErrors.email} />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("كلمة المرور")}
-            <PasswordField
-              name="password"
-              autoComplete="current-password"
-              required
-              error={fieldErrors.password}
-              errorId="sign-in-password-error"
-              onChange={() => clearFieldError("password")}
-            />
-            <FieldError id="sign-in-password-error" message={fieldErrors.password} />
-          </label>
-        </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
 
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="rounded-lg bg-muted p-3 text-sm">
-            {notice}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? t("جاري تسجيل الدخول...") : t("تسجيل الدخول")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleForgotPassword()}
-            disabled={resetting}
-            className="text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {resetting ? t("جاري إرسال رابط الاستعادة...") : t("نسيت كلمة المرور؟")}
-          </button>
-        </div>
-      </form>
-    </section>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Button type="submit" size="lg" loading={submitting}>
+          {submitting ? t("جاري تسجيل الدخول...") : t("تسجيل الدخول")}
+        </Button>
+        <Button variant="link" onClick={() => void handleForgotPassword()} loading={resetting}>
+          {resetting ? t("جاري إرسال رابط الاستعادة...") : t("نسيت كلمة المرور؟")}
+        </Button>
+      </div>
+    </form>
   );
 }

@@ -1,10 +1,10 @@
 /**
- * Shared formatting helper plus the logged-out home-page fallback counts.
+ * Shared formatting helper plus the public home-page service and doctor names.
  *
  * Role pages read live rows from Supabase (src/lib/clinic-data.ts). The
- * static arrays below only seed the public home stats, because RLS allows
- * doctors/services reads to authenticated users only; signed-in visitors
- * get live counts instead. Keep the lengths in sync with the DB seed.
+ * static arrays below feed the public home page, because RLS allows
+ * doctors/services reads to authenticated users only. Keep the names in sync
+ * with the DB seed. Prices are not shown there, so they cannot go stale.
  */
 export const services = [
   { name: "كشف عادي", price: 400 },
@@ -20,9 +20,9 @@ export const services = [
 ];
 
 export const doctors = [
-  { id: "d1", name: "د. منى عبد الرحمن" },
-  { id: "d2", name: "د. أحمد السيد" },
-  { id: "d3", name: "د. سارة فؤاد" },
+  { id: "d1", name: "د. منى عبد الرحمن", specialty: "استشاري نساء وتوليد" },
+  { id: "d2", name: "د. أحمد السيد", specialty: "أخصائي حقن مجهري وعقم" },
+  { id: "d3", name: "د. سارة فؤاد", specialty: "أخصائي حمل حرج" },
 ];
 
 export const egp = (n: number, language: "ar" | "en" = "ar") =>

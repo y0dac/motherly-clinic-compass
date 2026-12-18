@@ -1,9 +1,17 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { PublicShell } from "@/components/PublicShell";
-import { ArticleCard, LibraryDisclaimer } from "@/components/ArticleCard";
+import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { LibraryDisclaimer } from "@/components/ArticleCard";
+import { BookingButton } from "@/components/BookingButton";
+import { BrandFooter } from "@/components/Brand";
+import { ChoiceCard } from "@/components/ChoiceCard";
+import { ArticleFeature, ArticleMeta, TopicArt } from "@/components/library/ArticleParts";
 import { usePreferences } from "@/components/Preferences";
-import { articleBySlug, categoryLabel, relatedArticles } from "@/data/articles";
-import { useAuth } from "@/lib/auth";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Notice } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { articleBySlug, nextArticle } from "@/data/articles";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/library/$slug")({
   loader: ({ params }) => {
@@ -15,7 +23,7 @@ export const Route = createFileRoute("/library/$slug")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.article.title.ar} — المكتبة التوعوية`
+          ? `${loaderData.article.title.ar} · المكتبة التوعوية`
           : "المكتبة التوعوية",
       },
       {
@@ -29,96 +37,148 @@ export const Route = createFileRoute("/library/$slug")({
   component: ArticlePage,
 });
 
+const sizes = [
+  { value: "small", label: "نص أصغر", sample: "text-sm", body: "text-base" },
+  { value: "medium", label: "نص متوسط", sample: "text-base", body: "text-lg" },
+  { value: "large", label: "نص أكبر", sample: "text-xl", body: "text-2xl" },
+] as const;
+type Size = (typeof sizes)[number]["value"];
+const SIZE_KEY = "clinic-reading-size";
+
+/** Reading size, remembered on this device. */
+function useReadingSize() {
+  const [size, setSize] = useState<Size>("medium");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SIZE_KEY);
+      const known = sizes.find((s) => s.value === saved);
+      if (known) setSize(known.value);
+    } catch {
+      // Storage unavailable: keep the default size.
+    }
+  }, []);
+  function choose(next: Size) {
+    setSize(next);
+    try {
+      localStorage.setItem(SIZE_KEY, next);
+    } catch {
+      // Storage unavailable: the choice lasts for this visit.
+    }
+  }
+  return [size, choose] as const;
+}
+
 function ArticlePage() {
   const { article } = Route.useLoaderData();
   const { language, t } = usePreferences();
-  const { session, role } = useAuth();
-  const related = relatedArticles(article);
+  const [size, setSize] = useReadingSize();
+  const next = nextArticle(article);
+  const bodySize = sizes.find((s) => s.value === size)?.body;
+  const published = article.publishedAt
+    ? new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
+        dateStyle: "medium",
+      }).format(new Date(article.publishedAt))
+    : null;
 
   return (
-    <PublicShell
-      translate={false}
-      title={article.title[language]}
-      subtitle={article.summary[language]}
-    >
-      <Link
-        to="/library"
-        className="nav-grow inline-block rounded-full text-sm font-medium text-primary hover:underline"
-      >
-        {language === "ar" ? "→" : "←"} {t("عودة إلى المكتبة")}
-      </Link>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="flex-1">
+        <article>
+          <header className="texture-petals under-header bg-panel">
+            <div className="mx-auto grid max-w-6xl items-end gap-x-12 gap-y-4 px-4 pt-8 sm:grid-cols-[1.6fr_1fr] sm:pt-12">
+              <div className="pb-8 sm:pb-14">
+                <Button asChild variant="ghost" className="-ms-3 px-3">
+                  <Link to="/library">
+                    <ArrowLeft className="rtl:rotate-180" aria-hidden />
+                    {t("عودة إلى المكتبة")}
+                  </Link>
+                </Button>
+                <h1 className="type-title mb-4 mt-4">{article.title[language]}</h1>
+                <ArticleMeta article={article} />
+              </div>
+              <TopicArt
+                topic={article.category}
+                className="mx-auto max-w-44 sm:order-none sm:max-w-xs sm:pb-10 max-sm:order-first"
+              />
+            </div>
+          </header>
 
-      <article className="space-y-6">
-        {article.imageUrl && (
-          <img src={article.imageUrl} alt="" className="max-h-80 w-full rounded-2xl object-cover" />
-        )}
+          <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
+            <p className="text-xl font-semibold leading-relaxed">{article.summary[language]}</p>
+            <div
+              role="group"
+              aria-label={t("حجم النص")}
+              className="mt-8 flex items-center gap-2 border-y py-3"
+            >
+              <span className="me-auto text-sm text-muted-foreground">{t("حجم النص")}</span>
+              {sizes.map((s) => (
+                <ChoiceCard
+                  key={s.value}
+                  compact
+                  selected={size === s.value}
+                  onClick={() => setSize(s.value)}
+                  aria-label={t(s.label)}
+                  className={cn(
+                    "grid w-12 place-items-center px-0 font-bold sm:min-h-11",
+                    s.sample,
+                  )}
+                >
+                  {language === "ar" ? "ع" : "A"}
+                </ChoiceCard>
+              ))}
+            </div>
 
-        <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Meta k={t("التصنيف")} v={categoryLabel(article.category, language)} />
-          <Meta k={t("المصدر")} v={article.source[language]} />
-          <Meta k={t("مراجعة الطبيب")} v={article.reviewer ?? t("قيد التحديد")} />
-          <Meta
-            k={t("تاريخ النشر")}
-            v={
-              article.publishedAt
-                ? new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
-                    dateStyle: "medium",
-                  }).format(new Date(article.publishedAt))
-                : t("قيد التحديد")
-            }
-          />
-        </dl>
+            {article.status === "sample" && (
+              <Notice className="mt-8">
+                {t("هذا مقال تجريبي لعرض الشكل فقط، ويُستبدل بمقال مُراجَع قبل الإطلاق.")}
+              </Notice>
+            )}
 
-        {article.status === "sample" && (
-          <p role="note" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-            {t("هذا مقال تجريبي لعرض الشكل فقط، ويُستبدل بمقال مُراجَع قبل الإطلاق.")}
-          </p>
-        )}
+            <div className={cn("mt-8 space-y-[1em] leading-loose", bodySize)}>
+              {article.body[language].map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
 
-        <div className="max-w-3xl space-y-4 leading-relaxed">
-          {article.body[language].map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
-        </div>
+            <div className="mt-12 space-y-1 border-t pt-6 text-sm text-muted-foreground">
+              <p>
+                {t("المصدر")}: {article.source[language]}
+              </p>
+              <p>
+                {t("مراجعة الطبيب")}: {article.reviewer ?? t("قيد التحديد")}
+              </p>
+              {published && (
+                <p>
+                  {t("تاريخ النشر")}: {published}
+                </p>
+              )}
+            </div>
+            <div className="mt-6">
+              <LibraryDisclaimer />
+            </div>
+          </div>
+        </article>
 
-        <LibraryDisclaimer />
-
-        {/* Booking flow does not exist yet: signed-in patients go to their
-            page, everyone else to sign-in. Wire this to doctor selection
-            when booking lands. */}
-        <div className="rounded-2xl border bg-card p-5 shadow-soft">
-          <h2 className="font-semibold">{t("هل تحتاجين إلى كشف أو متابعة؟")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("احجزي موعداً مع أحد أطباء القسم لمناقشة حالتك.")}
-          </p>
-          <Link
-            to={session && role === "patient" ? "/patient" : "/"}
-            className="btn-grow mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            {t("احجزي موعداً")}
-          </Link>
-        </div>
-      </article>
-
-      {related.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">{t("مقالات ذات صلة")}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((a) => (
-              <ArticleCard key={a.slug} article={a} />
-            ))}
+        <section className="border-y bg-card">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-12">
+            <div>
+              <h2 className="type-page">{t("هل تحتاجين إلى كشف أو متابعة؟")}</h2>
+              <p className="mt-1 text-muted-foreground">
+                {t("احجزي موعداً مع أحد أطباء القسم لمناقشة حالتك.")}
+              </p>
+            </div>
+            <BookingButton />
           </div>
         </section>
-      )}
-    </PublicShell>
-  );
-}
 
-function Meta({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="rounded-xl bg-muted p-3">
-      <dt className="text-xs text-muted-foreground">{k}</dt>
-      <dd className="mt-0.5 font-medium">{v}</dd>
+        {next && (
+          <div className="mx-auto max-w-6xl px-4 py-16">
+            <ArticleFeature article={next} label={t("المقال التالي")} />
+          </div>
+        )}
+      </main>
+      <BrandFooter />
     </div>
   );
 }

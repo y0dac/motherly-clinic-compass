@@ -9,6 +9,8 @@
  * that lands, swap this module for Supabase queries keeping the same shape.
  */
 
+import { foldText } from "@/lib/text";
+
 export type ArticleCategory = "pregnancy-birth" | "womens-health" | "checkups" | "awareness";
 
 export const articleCategories: {
@@ -51,8 +53,8 @@ const sampleBody = {
 };
 
 const sampleSource = {
-  ar: "قيد التحديد — أضف مصدراً من مجلة علمية أو جهة طبية معروفة",
-  en: "TBD — add journal/medical body source",
+  ar: "قيد التحديد: أضف مصدراً من مجلة علمية أو جهة طبية معروفة",
+  en: "TBD: add journal/medical body source",
 };
 
 export const articles: Article[] = [
@@ -60,8 +62,8 @@ export const articles: Article[] = [
     slug: "sample-pregnancy-follow-up",
     category: "pregnancy-birth",
     title: {
-      ar: "مقال تجريبي: متابعة الحمل — يُستبدل بمقال مُراجَع",
-      en: "Sample: Pregnancy follow-up — replace with reviewed article",
+      ar: "مقال تجريبي: متابعة الحمل · يُستبدل بمقال مُراجَع",
+      en: "Sample: Pregnancy follow-up · replace with reviewed article",
     },
     summary: {
       ar: "نبذة تجريبية قصيرة تظهر في بطاقة المقال. تُستبدل بملخص المقال المُراجَع.",
@@ -79,8 +81,8 @@ export const articles: Article[] = [
     slug: "sample-womens-health",
     category: "womens-health",
     title: {
-      ar: "مقال تجريبي: صحة المرأة — يُستبدل بمقال مُراجَع",
-      en: "Sample: Women's health — replace with reviewed article",
+      ar: "مقال تجريبي: صحة المرأة · يُستبدل بمقال مُراجَع",
+      en: "Sample: Women's health · replace with reviewed article",
     },
     summary: {
       ar: "نبذة تجريبية قصيرة تظهر في بطاقة المقال. تُستبدل بملخص المقال المُراجَع.",
@@ -98,8 +100,8 @@ export const articles: Article[] = [
     slug: "sample-checkups-follow-up",
     category: "checkups",
     title: {
-      ar: "مقال تجريبي: الفحوصات والمتابعة — يُستبدل بمقال مُراجَع",
-      en: "Sample: Checkups & follow-up — replace with reviewed article",
+      ar: "مقال تجريبي: الفحوصات والمتابعة · يُستبدل بمقال مُراجَع",
+      en: "Sample: Checkups & follow-up · replace with reviewed article",
     },
     summary: {
       ar: "نبذة تجريبية قصيرة تظهر في بطاقة المقال. تُستبدل بملخص المقال المُراجَع.",
@@ -117,8 +119,8 @@ export const articles: Article[] = [
     slug: "sample-cervical-cancer-awareness",
     category: "awareness",
     title: {
-      ar: "مقال تجريبي: التوعية بسرطان عنق الرحم — يُستبدل بمقال مُراجَع",
-      en: "Sample: Cervical cancer awareness — replace with reviewed article",
+      ar: "مقال تجريبي: التوعية بسرطان عنق الرحم · يُستبدل بمقال مُراجَع",
+      en: "Sample: Cervical cancer awareness · replace with reviewed article",
     },
     summary: {
       ar: "نبذة تجريبية قصيرة تظهر في بطاقة المقال. تُستبدل بملخص المقال المُراجَع.",
@@ -153,4 +155,44 @@ export function relatedArticles(article: Article, limit = 3): Article[] {
 /** First article relevant to a patient's condition/status, if any. */
 export function articleForCondition(status: string): Article | undefined {
   return articles.find((a) => a.conditionTags.includes(status));
+}
+
+/** Articles in a topic whose title, summary or topic name contains every word typed. */
+export function searchArticles(list: Article[], query: string, topic?: ArticleCategory): Article[] {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  return list.filter((a) => {
+    if (topic && a.category !== topic) return false;
+    const haystack = foldText(
+      [
+        a.title.ar,
+        a.title.en,
+        a.summary.ar,
+        a.summary.en,
+        categoryLabel(a.category, "ar"),
+        categoryLabel(a.category, "en"),
+      ].join(" "),
+    );
+    return words.every((word) => haystack.includes(word));
+  });
+}
+
+/** Whole minutes at an unhurried 180 words a minute, never less than one. */
+export function readingMinutes(article: Article, language: "ar" | "en"): number {
+  const words = article.body[language].join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 180));
+}
+
+export function readingTimeLabel(article: Article, language: "ar" | "en"): string {
+  const n = readingMinutes(article, language);
+  if (language === "en") return `${n} min read`;
+  if (n === 1) return "قراءة دقيقة";
+  if (n === 2) return "قراءة دقيقتين";
+  return `قراءة ${n} ${n <= 10 ? "دقائق" : "دقيقة"}`;
+}
+
+/** The article after this one, going round to the first. */
+export function nextArticle(article: Article): Article | undefined {
+  const i = articles.findIndex((a) => a.slug === article.slug);
+  const next = articles[(i + 1) % articles.length];
+  return next && next.slug !== article.slug ? next : undefined;
 }

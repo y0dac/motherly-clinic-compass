@@ -1,23 +1,32 @@
+import type { CSSProperties } from "react";
 import { Toaster as Sonner } from "sonner";
+import { usePreferences } from "@/components/Preferences";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
-
-const Toaster = ({ ...props }: ToasterProps) => {
+/** Flat toasts in the site's own colors. At the top, clear of the phone's bottom bar. */
+export function Toaster() {
+  const { language, theme } = usePreferences();
   return (
     <Sonner
-      className="toaster group"
+      position="top-center"
+      theme={theme}
+      dir={language === "ar" ? "rtl" : "ltr"}
+      duration={6000}
+      style={
+        {
+          "--normal-bg": "var(--card)",
+          "--normal-border": "var(--input)",
+          "--normal-text": "var(--foreground)",
+          "--border-radius": "0.75rem",
+          fontFamily: "inherit",
+        } as CSSProperties
+      }
       toastOptions={{
         classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          toast: "shadow-none! text-base! gap-3!",
+          actionButton:
+            "h-9! rounded-md! bg-primary! px-4! text-sm! font-semibold! text-primary-foreground!",
         },
       }}
-      {...props}
     />
   );
-};
-
-export { Toaster };
+}

@@ -22,10 +22,12 @@ export type AppointmentRow = Tables<"appointments">;
 export type NurseTaskRow = Tables<"nurse_tasks">;
 export type ServiceRow = Tables<"services">;
 
-export type ScheduleSlot = { day: string; from: string; to: string };
+export type ScheduleSlot = { id?: string; day: string; from: string; to: string };
 
 export type DoctorView = {
   id: string;
+  /** The account this doctor signs in with, if linked. */
+  userId: string | null;
   name: string;
   specialty: string;
   phone: string | null;
@@ -85,7 +87,7 @@ export type NurseTaskView = {
   done: boolean;
 };
 
-const DAY_ORDER = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+export const DAY_ORDER = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
 /** "10:00:00" (Postgres time) -> "10:00"; already-short values pass through. */
 export function shortTime(value: string | null | undefined): string {
@@ -96,6 +98,7 @@ export function shortTime(value: string | null | undefined): string {
 export function mapDoctor(row: DoctorRow, schedules: ScheduleRow[]): DoctorView {
   return {
     id: row.id,
+    userId: row.user_id,
     name: row.name,
     specialty: row.specialty,
     phone: row.phone,
@@ -106,7 +109,12 @@ export function mapDoctor(row: DoctorRow, schedules: ScheduleRow[]): DoctorView 
     schedule: schedules
       .filter((s) => s.doctor_id === row.id)
       .sort((a, b) => DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day))
-      .map((s) => ({ day: s.day, from: shortTime(s.start_time), to: shortTime(s.end_time) })),
+      .map((s) => ({
+        id: s.id,
+        day: s.day,
+        from: shortTime(s.start_time),
+        to: shortTime(s.end_time),
+      })),
   };
 }
 
@@ -174,80 +182,55 @@ export function appointmentDate(iso: string | null | undefined): string {
   return date.toLocaleDateString("en-CA");
 }
 
+/** Supabase returns at most 1000 rows a request. */
+const PAGE = 1000;
+
+/** Every row of a table, read page by page. `since` keeps rows from that instant on. */
 async function selectAll<
   T extends keyof import("@/integrations/supabase/types").Database["public"]["Tables"],
->(table: T, orderBy: string): Promise<Tables<T>[]> {
-  const { data, error } = await supabase.from(table).select("*").order(orderBy);
-  if (error) throw new Error(`${table}: ${error.message}`);
-  return (data ?? []) as Tables<T>[];
+>(table: T, orderBy: string, since?: string): Promise<Tables<T>[]> {
+  const rows: Tables<T>[] = [];
+  for (;;) {
+    let query = supabase.from(table).select("*").order(orderBy).order("id");
+    if (since) query = query.gte(orderBy, since as never);
+    const { data, error } = await query.range(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    rows.push(...((data ?? []) as Tables<T>[]));
+    if ((data ?? []).length < PAGE) return rows;
+  }
 }
 
-export type AdminData = {
+export type StaffData = {
   doctors: DoctorView[];
   nurses: NurseView[];
   services: ServiceView[];
+  /** Bills are empty for nurses, who have no use for them. */
   patients: PatientView[];
-  revenue: number;
-  due: number;
+  appointments: AppointmentView[];
+  tasks: NurseTaskView[];
 };
 
-export async function fetchAdminData(): Promise<AdminData> {
-  const [doctors, schedules, nurses, services, patients, bills] = await Promise.all([
-    selectAll("doctors", "created_at"),
-    selectAll("doctor_schedules", "start_time"),
-    selectAll("nurses", "created_at"),
-    selectAll("services", "price"),
-    selectAll("patients", "created_at"),
-    selectAll("bills", "created_at"),
-  ]);
-  const patientViews = patients.map((p) => mapPatient(p, bills, doctors));
-  const allBills = patientViews.flatMap((p) => p.bills);
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+/** Everything the doctor, nurse and admin pages show. */
+export async function fetchStaffData(withBills: boolean): Promise<StaffData> {
+  const [doctors, schedules, nurses, services, patients, bills, appointments, tasks] =
+    await Promise.all([
+      selectAll("doctors", "created_at"),
+      selectAll("doctor_schedules", "start_time"),
+      selectAll("nurses", "created_at"),
+      selectAll("services", "price"),
+      selectAll("patients", "created_at"),
+      withBills ? selectAll("bills", "created_at") : Promise.resolve([]),
+      selectAll("appointments", "starts_at", daysAgo(180)),
+      selectAll("nurse_tasks", "due_at", daysAgo(30)),
+    ]);
   return {
     doctors: doctors.map((d) => mapDoctor(d, schedules)),
     nurses: nurses.map((n) => ({ id: n.id, name: n.name, shift: n.shift, ward: n.ward })),
     services: services.map((s) => ({ id: s.id, name: s.name, price: Number(s.price) || 0 })),
-    patients: patientViews,
-    revenue: billTotal(allBills),
-    due: billDue(allBills),
-  };
-}
-
-export type DoctorData = {
-  doctors: DoctorView[];
-  patients: PatientView[];
-  appointments: AppointmentView[];
-};
-
-export async function fetchDoctorData(): Promise<DoctorData> {
-  const [doctors, schedules, patients, bills, appointments] = await Promise.all([
-    selectAll("doctors", "created_at"),
-    selectAll("doctor_schedules", "start_time"),
-    selectAll("patients", "created_at"),
-    selectAll("bills", "created_at"),
-    selectAll("appointments", "starts_at"),
-  ]);
-  return {
-    doctors: doctors.map((d) => mapDoctor(d, schedules)),
     patients: patients.map((p) => mapPatient(p, bills, doctors)),
     appointments: appointments.map((a) => mapAppointment(a, patients, doctors)),
-  };
-}
-
-export type NurseData = {
-  nurses: NurseView[];
-  tasks: NurseTaskView[];
-  inpatients: PatientView[];
-};
-
-export async function fetchNurseData(): Promise<NurseData> {
-  const [nurses, tasks, patients, doctors] = await Promise.all([
-    selectAll("nurses", "created_at"),
-    selectAll("nurse_tasks", "due_at"),
-    selectAll("patients", "created_at"),
-    selectAll("doctors", "created_at"),
-  ]);
-  return {
-    nurses: nurses.map((n) => ({ id: n.id, name: n.name, shift: n.shift, ward: n.ward })),
     tasks: tasks.map((task) => ({
       id: task.id,
       patientId: task.patient_id,
@@ -256,7 +239,6 @@ export async function fetchNurseData(): Promise<NurseData> {
       task: task.task,
       done: task.done,
     })),
-    inpatients: patients.filter((p) => p.room).map((p) => mapPatient(p, [], doctors)),
   };
 }
 
@@ -314,15 +296,4 @@ export async function fetchPatientData(userId: string, isAdmin: boolean): Promis
     services: services.map((s) => ({ id: s.id, name: s.name, price: Number(s.price) || 0 })),
     appointments: appointments.map((a) => mapAppointment(a, patientRows, doctors)),
   };
-}
-
-/** Home-page counts for signed-in visitors; null when RLS/anon blocks them. */
-export async function fetchHomeCounts(): Promise<{ doctors: number; services: number } | null> {
-  const [doctors, services] = await Promise.all([
-    supabase.from("doctors").select("id", { count: "exact", head: true }),
-    supabase.from("services").select("id", { count: "exact", head: true }),
-  ]);
-  if (doctors.error || services.error || doctors.count == null || services.count == null)
-    return null;
-  return { doctors: doctors.count, services: services.count };
 }

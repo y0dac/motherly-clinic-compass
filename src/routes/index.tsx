@@ -1,50 +1,66 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { X } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { doctors, services } from "@/data/clinic";
-import { fetchHomeCounts } from "@/lib/clinic-data";
-import { PreferencesBar, usePreferences } from "@/components/Preferences";
-import { Brand, BrandFooter } from "@/components/Brand";
-import { SignUpForm } from "@/components/SignUpForm";
-import { SignInForm } from "@/components/SignInForm";
-import { roleHome, useAuth } from "@/lib/auth";
+import { createFileRoute, Link, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { ArrowRight } from "lucide-react";
+import { doctors } from "@/data/clinic";
+import { articleCategories, articles } from "@/data/articles";
+import { ArticleCard } from "@/components/ArticleCard";
+import {
+  BirthArt,
+  CalendarArt,
+  ConfirmArt,
+  ConsultArt,
+  FileArt,
+  ScanArt,
+  StayArt,
+} from "@/components/art/scenes";
+import { ZahraaLettering } from "@/components/art/ZahraaLettering";
+import { ZahraaFlower } from "@/components/art/ZahraaFlower";
+import { BookingButton } from "@/components/BookingButton";
+import { BrandFooter } from "@/components/Brand";
+import { Journey } from "@/components/landing/Journey";
+import { useLandingMotion } from "@/components/landing/useLandingMotion";
+import { usePreferences } from "@/components/Preferences";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
 
-type HomeNotice = "sign-in-required" | "role-pending";
+type LegacyNotice = "sign-in-required" | "role-pending";
 
 export const Route = createFileRoute("/")({
-  // Set by requireRole/Shell when a logged-out visitor hits a role page,
-  // so home can explain why they landed here instead of bouncing silently.
-  validateSearch: (search: Record<string, unknown>): { notice?: HomeNotice | undefined } => ({
+  // Sign-in used to live here: keep old /?notice= links working.
+  validateSearch: (search: Record<string, unknown>): { notice?: LegacyNotice | undefined } => ({
     notice:
       search["notice"] === "sign-in-required" || search["notice"] === "role-pending"
         ? search["notice"]
         : undefined,
   }),
+  beforeLoad: ({ search }) => {
+    if (search.notice) throw redirect({ to: "/login", search: { notice: search.notice } });
+  },
   head: () => ({
     meta: [
-      { title: "زهراء — رعاية متكاملة لصحة المرأة" },
+      { title: "زهراء · رعاية متكاملة لصحة المرأة" },
       {
         name: "description",
         content:
-          "ZAHRAA — Women's Health & Gynecology. Appointments, cases, and pricing for doctors, nursing, and patients in one place.",
+          "ZAHRAA · Women's Health & Gynecology. Appointments, cases, and pricing for doctors, nursing, and patients in one place.",
       },
-      { property: "og:title", content: "ZAHRAA — Women's Health & Gynecology" },
+      { property: "og:title", content: "ZAHRAA · Women's Health & Gynecology" },
       {
         property: "og:description",
         content:
-          "Women's health and gynecology care — appointments, cases, and pricing for doctors, nursing, and patients in one place.",
+          "Women's health and gynecology care: appointments, cases, and pricing for doctors, nursing, and patients in one place.",
       },
       { property: "og:image", content: "https://motherly-clinic-compass.vercel.app/logo.svg" },
       { property: "og:url", content: "https://motherly-clinic-compass.vercel.app" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://motherly-clinic-compass.vercel.app/logo.svg" },
-      { name: "twitter:title", content: "ZAHRAA — Women's Health & Gynecology" },
+      { name: "twitter:title", content: "ZAHRAA · Women's Health & Gynecology" },
       {
         name: "twitter:description",
         content:
-          "Women's health and gynecology care — appointments, cases, and pricing for doctors, nursing, and patients in one place.",
+          "Women's health and gynecology care: appointments, cases, and pricing for doctors, nursing, and patients in one place.",
       },
       { property: "og:site_name", content: "ZAHRAA" },
       { property: "og:locale", content: "en_US" },
@@ -53,206 +69,210 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-// Titles/descriptions are Arabic dictionary keys for t(); English comes
-// from Preferences.tsx. Passing English here leaves Arabic mode untranslated.
-const cards = [
+// Labels are Arabic dictionary keys for t(); English comes from Preferences.tsx.
+const serviceGroups = [
+  { title: "الكشف والاستشارة", art: ConsultArt, services: ["كشف عادي", "كشف استشاري"] },
   {
-    to: "/admin",
-    title: "الأدمن",
-    desc: "الأطباء، التمريض، المرضى، الأسعار والإيرادات",
-    requiresAuth: true,
+    title: "السونار والتحاليل",
+    art: ScanArt,
+    services: ["سونار 2D", "سونار 4D", "تحاليل متابعة حمل"],
   },
   {
-    to: "/doctor",
-    title: "الدكتور",
-    desc: "المواعيد، الحالات، وتفاصيل كل مريضة",
-    requiresAuth: true,
+    title: "الولادة والعمليات",
+    art: BirthArt,
+    services: ["ولادة طبيعية", "ولادة قيصرية", "منظار رحمي"],
   },
-  { to: "/nurse", title: "التمريض", desc: "المهام، العلامات الحيوية، والغرف", requiresAuth: true },
-  { to: "/patient", title: "المريضة", desc: "ملفي، مواعيدي، والفواتير", requiresAuth: true },
+  { title: "الإقامة والمولود", art: StayArt, services: ["إقامة يوم بالقسم", "حضانة يوم"] },
+] as const;
+
+const bookingSteps = [
   {
-    to: "/library",
-    title: "المكتبة التوعوية",
-    desc: "مقالات قصيرة في الحمل والولادة وصحة المرأة والفحوصات والمتابعة",
-    requiresAuth: false,
+    title: "أنشئي ملفك",
+    art: FileArt,
+    text: "بياناتك الأساسية مرة واحدة، ليعرف الطبيب حالتك قبل الزيارة.",
+  },
+  {
+    title: "اختاري الطبيب والوقت",
+    art: CalendarArt,
+    text: "ترين المواعيد المتاحة فعلاً خلال الأيام الأربعة عشر القادمة.",
+  },
+  {
+    title: "أكّدي الحجز",
+    art: ConfirmArt,
+    text: "يظهر موعدك في صفحتك فوراً مع اسم الطبيب.",
   },
 ] as const;
 
 function Index() {
   const { language, t } = usePreferences();
-  const { session, role, loading, signOut } = useAuth();
-  const { notice: searchNotice } = Route.useSearch();
-  // Live doctor/service counts when signed in (RLS blocks anon reads);
-  // logged-out visitors keep the static fallback counts.
-  const countsQuery = useQuery({
-    queryKey: ["clinic", "home-counts"],
-    queryFn: fetchHomeCounts,
-    enabled: !!session,
-  });
-  const doctorCount = countsQuery.data?.doctors ?? doctors.length;
-  const serviceCount = countsQuery.data?.services ?? services.length;
-  const [notice, setNotice] = useState<HomeNotice | null>(searchNotice ?? null);
-  const [highlightSignIn, setHighlightSignIn] = useState(false);
-  const noticeRef = useRef<HTMLDivElement>(null);
+  const { session } = useAuth();
+  const navigate = useNavigate();
+  const hash = useLocation({ select: (location) => location.hash });
+  const root = useRef<HTMLElement>(null);
+  useLandingMotion(root);
 
-  // Arriving from a role-page redirect: show the notice and bring the
-  // sign-in form into view.
+  // Old /#sign-in and /#sign-up links.
   useEffect(() => {
-    if (!searchNotice) return;
-    setNotice(searchNotice);
-    setHighlightSignIn(searchNotice === "sign-in-required");
-    noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [searchNotice]);
+    if (hash === "sign-in") void navigate({ to: "/login", replace: true });
+    if (hash === "sign-up") void navigate({ to: "/signup", replace: true });
+  }, [hash, navigate]);
 
-  function handleCardClick(event: MouseEvent, requiresAuth: boolean) {
-    // Logged-out visitors stay on this page (typed form text is preserved)
-    // and get an explanation instead of a silent bounce. The link keeps
-    // its real href, so open-in-new-tab still goes to the role page,
-    // which redirects back here with ?notice=sign-in-required.
-    if (!requiresAuth || loading || session) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
-      return;
-    event.preventDefault();
-    setNotice("sign-in-required");
-    setHighlightSignIn(true);
-    document.getElementById("sign-in")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    document.getElementById("sign-in-email")?.focus({ preventScroll: true });
-  }
+  const featured = articles[0];
 
   return (
-    <div className="flex min-h-screen flex-col bg-hero">
-      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Brand />
-          <nav className="flex gap-1" aria-label={t("الرئيسية")}>
-            <Link
-              to="/"
-              aria-current="page"
-              className="nav-grow whitespace-nowrap rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground"
-            >
-              {t("الرئيسية")}
-            </Link>
-            <Link
-              to="/library"
-              className="nav-grow whitespace-nowrap rounded-full px-4 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              {t("المكتبة التوعوية")}
-            </Link>
-          </nav>
-          <PreferencesBar />
-        </div>
-
-        <div className="mt-10 flex flex-wrap items-center gap-6">
-          <Link
-            to="/"
-            aria-label={`${t("زهراء")} — ${t("الرئيسية")}`}
-            className="hover-grow rounded-3xl"
-          >
-            <img
-              src="/logo.svg"
-              alt="ZAHRAA | زهراء"
-              width={512}
-              height={560}
-              decoding="async"
-              className="h-36 w-auto rounded-3xl border bg-card object-contain p-2 shadow-soft sm:h-44"
-            />
-          </Link>
-          <div className="min-w-64 flex-1">
-            <p className="inline-block rounded-full border border-primary/30 bg-card px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary">
-              {t("رعاية متكاملة لصحة المرأة")}
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main ref={root} className="flex-1">
+        <section className="mx-auto grid max-w-6xl items-center gap-x-8 gap-y-10 px-4 py-12 lg:min-h-[calc(100svh-var(--header-height))] lg:grid-cols-[1fr_1.15fr] lg:py-8">
+          <div className="relative z-10">
+            {language === "ar" ? (
+              <h1>
+                <span className="sr-only">زهراء</span>
+                <ZahraaLettering className="max-w-72 sm:max-w-md lg:max-w-lg" />
+              </h1>
+            ) : (
+              <h1 className="type-display">Zahraa</h1>
+            )}
+            <p className="mt-8 max-w-md text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">
+              {t("رعاية تكبر معك، من أول سؤال إلى ما بعد الولادة.")}
             </p>
-            <h1 className="mt-3 text-5xl font-extrabold leading-tight text-foreground sm:text-6xl">
-              {t("زهراء")}
-            </h1>
-            <p className="mt-3 max-w-xl text-lg text-muted-foreground">
-              {t(
-                "نظام واحد يجمع الأطباء والتمريض والمرضى — المواعيد، الحالات، والأسعار في مكان واحد.",
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-6 text-sm text-muted-foreground">
-          <span>
-            <b className="text-foreground">{doctorCount}</b> {t("الأطباء")}
-          </span>
-          <span>
-            <b className="text-foreground">{serviceCount}</b> {t("خدمة بأسعار واضحة")}
-          </span>
-        </div>
-
-        <div className="mt-8 space-y-6">
-          {notice && (
-            <div
-              ref={noticeRef}
-              role="alert"
-              className="flex scroll-mt-6 items-start justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm font-medium"
-            >
-              <p>
-                {notice === "sign-in-required"
-                  ? t("يرجى تسجيل الدخول أولاً للوصول إلى هذه الصفحة.")
-                  : t("حسابك لا يملك صلاحية الوصول بعد. تواصل مع الأدمن لتفعيل دورك.")}
-              </p>
-              <button
-                type="button"
-                aria-label={t("إغلاق")}
-                onClick={() => {
-                  setNotice(null);
-                  setHighlightSignIn(false);
-                }}
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" />
-              </button>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <BookingButton />
+              <Button asChild size="lg" variant="outline">
+                <Link to="/library">{t("تصفحي المكتبة")}</Link>
+              </Button>
             </div>
-          )}
+          </div>
+          <ZahraaFlower animate className="mx-auto max-w-md lg:max-w-none lg:scale-110" />
+        </section>
 
-          {!loading && session ? (
-            <section className="rounded-2xl border bg-card p-5 shadow-soft sm:p-6">
-              <h2 className="text-xl font-semibold">{t("أنت مسجل الدخول بالفعل.")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{session.user.email}</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {role && (
-                  <Link
-                    to={roleHome[role]}
-                    className="btn-grow inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-                  >
-                    {t("صفحتي")}
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  className="rounded-lg border px-5 py-2.5 text-sm font-semibold hover:bg-accent"
+        <Journey />
+
+        <section className="mx-auto max-w-6xl px-4 py-20 lg:py-28">
+          <h2 className="type-title max-w-2xl">{t("خدماتنا حسب ما تحتاجين")}</h2>
+          <div className="mt-12">
+            {serviceGroups.map(({ title, art: Art, services }) => (
+              <div
+                key={title}
+                data-scene
+                className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-5 border-t min-[360px]:grid-cols-[6.5rem_minmax(0,1fr)] min-[360px]:gap-x-6 py-8 sm:grid-cols-[13rem_1fr] sm:gap-x-12 sm:py-10 lg:grid-cols-[16rem_1fr_1fr]"
+              >
+                <Art className="row-span-2 lg:row-span-1" />
+                <h3 className="type-heading self-end lg:self-center">{t(title)}</h3>
+                <ul className="mt-2 space-y-1 self-start text-lg sm:space-y-2 lg:mt-0 lg:self-center">
+                  {services.map((s) => (
+                    <li key={s}>{t(s)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="border-t bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-20 lg:py-28">
+            <h2 className="type-title">{t("تعرّفي على أطبائك")}</h2>
+            <ul className="mt-8">
+              {doctors.map((d) => (
+                <li
+                  key={d.id}
+                  className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-t py-7"
                 >
-                  {t("تسجيل الخروج")}
-                </button>
-              </div>
-            </section>
-          ) : (
-            <>
-              <SignInForm highlighted={highlightSignIn} />
-              <SignUpForm />
-            </>
-          )}
-        </div>
+                  <span className="type-heading">{t(d.name)}</span>
+                  <span className="text-lg text-muted-foreground">{t(d.specialty)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {cards.map((c) => (
-            <Link
-              key={c.to}
-              to={c.to}
-              onClick={(event) => handleCardClick(event, c.requiresAuth)}
-              className="hover-grow group rounded-2xl border bg-card p-6 shadow-soft"
-            >
-              <div className="text-xl font-semibold group-hover:text-primary">
-                {t(c.title)} {language === "ar" ? "←" : "→"}
+        <section className="border-t">
+          <div className="mx-auto max-w-6xl px-4 py-20 lg:py-28">
+            <h2 className="type-title">{t("احجزي في ثلاث خطوات")}</h2>
+            <div className="relative mt-14">
+              {/* One stem runs behind the three pictures. */}
+              <svg
+                viewBox="0 0 1000 120"
+                preserveAspectRatio="none"
+                className="absolute inset-x-0 top-12 hidden h-28 w-full rtl:-scale-x-100 lg:block"
+                aria-hidden
+              >
+                <path
+                  data-draw
+                  d="M60 70C180 -20 280 140 500 60C700 -10 780 130 860 80"
+                  pathLength="1"
+                  strokeDasharray="1"
+                  vectorEffect="non-scaling-stroke"
+                  className="fill-none stroke-petal-ink"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <ol className="relative grid gap-12 lg:grid-cols-3 lg:gap-16">
+                {bookingSteps.map(({ title, art: Art, text }) => (
+                  <li key={title} className="grid grid-cols-[7rem_1fr] gap-x-6 lg:block">
+                    <Art className="lg:max-w-52" />
+                    <div className="lg:mt-6">
+                      <h3 className="type-heading">{t(title)}</h3>
+                      <p className="mt-2 text-muted-foreground">{t(text)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <BookingButton className="mt-12" />
+          </div>
+        </section>
+
+        {featured && (
+          <section className="border-t bg-card">
+            <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-10 px-4 py-20 lg:grid-cols-2 lg:py-28">
+              <div>
+                <h2 className="type-title">{t("اقرئي قبل زيارتك")}</h2>
+                <ul className="mt-8">
+                  {articleCategories.map((c) => (
+                    <li key={c.value} className="border-t">
+                      <Link
+                        to="/library"
+                        search={{ topic: c.value }}
+                        className="type-section flex items-center justify-between gap-4 rounded-md py-5 transition-colors hover:text-primary"
+                      >
+                        {c.label[language]}
+                        <ArrowRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="mt-1 text-muted-foreground">{t(c.desc)}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
+              <div className="lg:self-end">
+                <ArticleCard article={featured} />
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section className="overflow-hidden bg-band text-band-foreground">
+          <div className="mx-auto grid max-w-6xl items-end gap-x-8 gap-y-12 px-4 pt-20 lg:grid-cols-[1.2fr_1fr]">
+            <div className="lg:pb-24">
+              <h2 className="type-title">{t("موعدك القادم يبدأ من هنا.")}</h2>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <BookingButton />
+                {!session && (
+                  <Button asChild size="lg" variant="outline">
+                    <Link to="/login" search={{ next: "booking" }}>
+                      {t("لديّ حساب")}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+            {/* Cropped by the band edge on purpose, so it seems to grow from it. */}
+            <div data-closing-flower className="-mb-[22%] lg:-mb-[26%]">
+              <ZahraaFlower className="mx-auto max-w-md" />
+            </div>
+          </div>
+        </section>
+      </main>
       <BrandFooter />
     </div>
   );

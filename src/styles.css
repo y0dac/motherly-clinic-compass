@@ -31,14 +31,16 @@
 
 @theme inline {
   --font-sans: "Manrope", "Tajawal", system-ui, sans-serif;
-  --shadow-soft: var(--shadow-soft-v);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  /* Ruqaa hand with its own matching Latin. Only for the largest title on a page and the landing. */
+  --font-display: "Aref Ruqaa", "Amiri", serif;
+  /* Two radii only: controls (sm to lg) and cards (xl and up). */
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-card);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -55,6 +57,14 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-panel: var(--panel);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-petal: var(--petal);
+  --color-petal-soft: var(--petal-soft);
+  --color-petal-pale: var(--petal-pale);
+  --color-petal-ink: var(--petal-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -74,11 +84,26 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Zahraa — Soft Medical Elegance: ivory #FFF9F6, navy #14264C,
-   coral #FF5A66 (deepened to #D93A48 for text/button contrast), peach #FFB4A2. */
+/*
+ * Zahraa color roles. Pages use these tokens only, never raw colors.
+ * - background: ivory page ground. card: white surfaces and inputs.
+ * - foreground: navy ink for text, prices and stats. muted-foreground: labels, help.
+ * - primary: coral. Means "act here" or "selected", never decoration. On a peach
+ *   tint use foreground text instead: coral on peach is below AA.
+ * - secondary / accent: the same peach tint, for selection and hover.
+ * - success: saved and confirmed. destructive: errors and unpaid amounts.
+ * - input: control borders, kept at 3:1 or better. border: quiet dividers.
+ * - petal-*: illustrations only.
+ * - panel: large flat areas behind illustrations. Peach by day, lifted navy at night.
+ * - band: the navy closing band on the landing page, navy in both themes.
+ */
 :root {
   color-scheme: light;
-  --radius: 1rem;
+  --radius-petal: 1.75rem;
+  --header-height: 5.25rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius: var(--radius-control);
   --background: oklch(0.985 0.008 45);
   --foreground: oklch(0.26 0.065 262);
   --card: oklch(1 0 0);
@@ -91,12 +116,22 @@
   --secondary-foreground: oklch(0.3 0.06 262);
   --muted: oklch(0.96 0.015 45);
   --muted-foreground: oklch(0.45 0.04 262);
-  --accent: oklch(0.92 0.04 35);
+  --accent: oklch(0.93 0.035 35);
   --accent-foreground: oklch(0.3 0.06 262);
   --destructive: oklch(0.52 0.22 27);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.9 0.02 40);
-  --input: oklch(0.9 0.02 40);
+  --input: oklch(0.64 0.03 40);
+  --success: oklch(0.48 0.1 165);
+  --petal: oklch(0.69 0.185 18);
+  --petal-soft: oklch(0.79 0.115 28);
+  --petal-pale: oklch(0.87 0.065 35);
+  --petal-ink: oklch(0.28 0.075 262);
+  --panel: oklch(0.93 0.035 35);
+  --texture: #f5b5a8;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .4 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  --band: oklch(0.26 0.065 262);
+  --band-foreground: oklch(0.985 0.008 45);
   --ring: oklch(0.57 0.2 20);
   --chart-1: oklch(0.57 0.2 20);
   --chart-2: oklch(0.35 0.08 262);
@@ -107,11 +142,10 @@
   --sidebar-foreground: oklch(0.26 0.065 262);
   --sidebar-primary: oklch(0.57 0.2 20);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.92 0.04 35);
+  --sidebar-accent: oklch(0.93 0.035 35);
   --sidebar-accent-foreground: oklch(0.3 0.06 262);
   --sidebar-border: oklch(0.9 0.02 40);
   --sidebar-ring: oklch(0.57 0.2 20);
-  --shadow-soft-v: 0 10px 30px -14px color-mix(in oklab, oklch(0.26 0.065 262) 28%, transparent);
 }
 
 .dark {
@@ -124,8 +158,8 @@
   --popover-foreground: oklch(0.96 0.01 45);
   --primary: oklch(0.72 0.16 20);
   --primary-foreground: oklch(0.22 0.05 262);
-  --secondary: oklch(0.32 0.05 262);
-  --secondary-foreground: oklch(0.92 0.02 40);
+  --secondary: oklch(0.34 0.06 30);
+  --secondary-foreground: oklch(0.94 0.02 40);
   --muted: oklch(0.29 0.045 262);
   --muted-foreground: oklch(0.78 0.03 262);
   --accent: oklch(0.34 0.06 30);
@@ -133,7 +167,17 @@
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
+  --input: oklch(0.58 0.04 262);
+  --success: oklch(0.78 0.12 165);
+  --petal: oklch(0.7 0.17 18);
+  --petal-soft: oklch(0.78 0.11 28);
+  --petal-pale: oklch(0.86 0.06 35);
+  --petal-ink: oklch(0.48 0.09 262);
+  --panel: oklch(0.25 0.05 262);
+  --texture: #24375c;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .85 0 0 0 0 1 0 0 0 .22 -.1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  --band: oklch(0.3 0.07 262);
+  --band-foreground: oklch(0.96 0.01 45);
   --ring: oklch(0.72 0.16 20);
   --chart-1: oklch(0.72 0.16 20);
   --chart-2: oklch(0.75 0.08 262);
@@ -148,7 +192,6 @@
   --sidebar-accent-foreground: oklch(0.94 0.02 40);
   --sidebar-border: oklch(1 0 0 / 12%);
   --sidebar-ring: oklch(0.72 0.16 20);
-  --shadow-soft-v: 0 10px 30px -14px rgb(0 0 0 / 55%);
 }
 
 @layer base {
@@ -156,123 +199,268 @@
     border-color: var(--color-border);
   }
 
+  /* A faint paper grain keeps the ivory from looking flat. Cards stay plain. */
   body {
     background-color: var(--color-background);
+    background-image: var(--grain);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* One focus ring for everything. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-body {
-  font-family: var(--font-sans);
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
+/* Type steps. display and title are for public pages, page and section for working screens.
+   Body is text-base, small is text-sm. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: clamp(4.25rem, 2.5rem + 7.5vw, 9.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 
-@utility bg-hero {
-  /* Soft petal-like peach/coral washes over ivory, echoing the Zahraa logo. */
-  background:
-    radial-gradient(
-      ellipse 55% 40% at 88% 6%,
-      color-mix(in oklab, oklch(0.8 0.09 40) 38%, transparent),
-      transparent 65%
-    ),
-    radial-gradient(
-      ellipse 45% 35% at 8% 18%,
-      color-mix(in oklab, var(--primary) 14%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 40% 30% at 70% 90%,
-      color-mix(in oklab, oklch(0.8 0.09 40) 22%, transparent),
-      transparent 65%
-    ),
-    var(--background);
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 2.9vw, 3.875rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+
+  /* Ruqaa letters are small on the line and hang below it. */
+  &:lang(ar) {
+    font-size: clamp(2.5rem, 1.8rem + 3.3vw, 4.5rem);
+    line-height: 1.4;
+  }
+}
+
+/* Second-level titles on the landing page. */
+@utility type-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.4rem + 1.1vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+
+  &:lang(ar) {
+    font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.75rem);
+    line-height: 1.4;
+  }
+}
+
+@utility type-page {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+@utility type-section {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 /*
- * Hover-grow affordance: clickable things visibly grow on hover so users
- * can tell they are interactive. Transform-only (no layout shift), gated to
- * hover-capable devices so touch does not get stuck hover states, mirrored
- * on :focus-visible for keyboard users, and disabled for reduced motion.
- * Plain <button>s grow globally; link-buttons use .btn-grow, nav pills use
- * .nav-grow, and clickable cards use .hover-grow.
+ * Hover-grow affordance: clickable things lift slightly so users can tell they
+ * are interactive. Transform only, applied through Button, Card interactive
+ * and ChoiceCard, never by hand. Off for touch and for reduced motion.
  */
-.hover-grow,
-.btn-grow,
-.nav-grow {
-  transition:
-    transform 200ms ease,
-    box-shadow 200ms ease,
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease;
-}
-
 .hover-grow {
-  cursor: pointer;
-}
-
-.hover-grow:disabled {
-  cursor: not-allowed;
-}
-
-button:not(:disabled) {
-  cursor: pointer;
   transition:
-    transform 200ms ease,
-    box-shadow 200ms ease,
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 200ms ease,
     color 200ms ease,
     border-color 200ms ease;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hover-grow:not(:disabled):hover,
-  .hover-grow:not(:disabled):focus-visible,
-  .hover-grow:has(:focus-visible) {
-    transform: translateY(-2px) scale(1.025);
-    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
-    box-shadow: 0 18px 38px -16px color-mix(in oklab, oklch(0.26 0.065 262) 38%, transparent);
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .hover-grow:not(:disabled):hover {
+      transform: translateY(-1px) scale(1.01);
+    }
   }
 
-  .btn-grow:hover,
-  .btn-grow:focus-visible,
-  button:not(:disabled):hover {
-    transform: translateY(-1px) scale(1.03);
-  }
-
-  .btn-grow:hover,
-  .btn-grow:focus-visible {
-    box-shadow: 0 12px 26px -12px color-mix(in oklab, var(--primary) 65%, transparent);
-  }
-
-  .nav-grow:hover,
-  .nav-grow:focus-visible {
-    transform: translateY(-1px) scale(1.05);
-  }
-
-  .hover-grow:not(:disabled):active,
-  .btn-grow:active,
-  .nav-grow:active,
-  button:not(:disabled):active {
-    transform: translateY(0) scale(0.98);
+  .hover-grow:not(:disabled):active {
+    transform: scale(0.985);
+    transition-duration: 120ms;
   }
 }
 
-.hover-grow:focus-visible,
-.btn-grow:focus-visible,
-.nav-grow:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+/*
+ * Petal corner: two opposite corners round, two tight, like a lotus petal on
+ * its side. Logical corners, so it mirrors in Arabic. Only for the navbar, its
+ * menu, the dashboard rail, each page's one focus and library tiles; everything else uses the two
+ * plain radii.
+ */
+@utility petal-corner {
+  border-radius: 0.375rem;
+  border-start-start-radius: var(--radius-petal);
+  border-end-end-radius: var(--radius-petal);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hover-grow,
-  .btn-grow,
-  .nav-grow,
-  button:not(:disabled) {
-    transition: none;
+@utility petal-corner-sm {
+  border-radius: 0.375rem;
+  border-start-start-radius: 1.25rem;
+  border-end-end-radius: 1.25rem;
+}
+
+/*
+ * Fine petal pattern for the few large tinted panels. It sits on the far side
+ * from the text and thins out towards it. Not for cards, lists or small tiles.
+ */
+@utility texture-petals {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--texture);
+    --petals: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='64' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cg id='a'%3E%3Cpath d='M22 63C3 46 3 20 22 1C41 20 41 46 22 63ZM22 63C13 46 13 28 22 14C31 28 31 46 22 63Z'/%3E%3C/g%3E%3Cpath d='M0 31C-19 14 -19 -12 0 -31C19 -12 19 14 0 31ZM44 31C25 14 25 -12 44 -31C63 -12 63 14 44 31ZM0 95C-19 78 -19 52 0 33C19 52 19 78 0 95ZM44 95C25 78 25 52 44 33C63 52 63 78 44 95Z'/%3E%3C/svg%3E");
+    mask-image: var(--petals), linear-gradient(to right, #000, transparent 70%);
+    mask-composite: intersect;
+  }
+
+  &:dir(ltr)::before {
+    mask-image: var(--petals), linear-gradient(to left, #000, transparent 70%);
+  }
+}
+
+/* Hero lettering: each stroke is uncovered along the pen's path, then the dot opens. */
+.lettering {
+  --bloom: 1;
+
+  .pen {
+    stroke-dasharray: 1;
+  }
+}
+
+@keyframes pen-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes dot-open {
+  from {
+    --bloom: 0;
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lettering .pen {
+    animation: pen-write 600ms cubic-bezier(0.45, 0, 0.35, 1) both;
+  }
+
+  .lettering-dot {
+    animation: dot-open 900ms 2.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Receipt: a sheet whose lower edge is cut in scallops. */
+.receipt {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 11px) no-repeat,
+    radial-gradient(circle at 50% 0, #000 10.5px, transparent 11px) bottom center / 22px 11px round
+      no-repeat;
+  mask-repeat:
+    no-repeat,
+    round no-repeat;
+}
+
+/* Dashboard tabs: the petal in each picture colors in when its tab is open. */
+.tab-petal {
+  fill: var(--petal-soft);
+  transition: fill 300ms;
+}
+
+[aria-current="page"] .tab-petal {
+  fill: var(--primary);
+}
+
+/* Lets a page's own color run up behind the floating navbar. */
+@utility under-header {
+  margin-top: calc(var(--header-height) * -1);
+  padding-top: var(--header-height);
+}
+
+/* The "you are here" lotus: unfolds on hover and focus, stays open when current. */
+.petal-mark {
+  --bloom: 0;
+  transform: scale(0);
+  transform-origin: 50% 100%;
+}
+
+.petal-host:hover .petal-mark,
+.petal-host:focus-visible .petal-mark {
+  --bloom: 0.5;
+  transform: scale(0.85);
+}
+
+.petal-mark[data-open],
+.petal-host:hover .petal-mark[data-open] {
+  --bloom: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .petal-mark {
+    transition:
+      --bloom 450ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/*
+ * The flower. --bloom runs from 0 (bud) to 1 (open) and drives every petal, so
+ * scroll, focus and page state can all open or close it. --angle is the resting
+ * angle of one petal.
+ */
+@property --bloom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.petal {
+  transform: rotate(calc(var(--angle) * (0.1 + 0.9 * var(--bloom))))
+    scale(calc(0.72 + 0.28 * var(--bloom)), calc(0.86 + 0.14 * var(--bloom)));
+}
+
+@keyframes flower-open {
+  from {
+    --bloom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flower-opening {
+    animation: flower-open 1800ms cubic-bezier(0.37, 0, 0.2, 1) both;
+  }
+
+  .flower-eased {
+    transition: --bloom 900ms cubic-bezier(0.37, 0, 0.2, 1);
+  }
+
+  /* On the auth pages the petals close while a password is being typed. */
+  .auth-frame:has([data-secret]:focus) .flower-eased {
+    --bloom: 0.08;
   }
 }
 

@@ -1,66 +1,67 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Languages, Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type Language = "ar" | "en";
 type Theme = "light" | "dark";
 
 const english: Record<string, string> = {
-  "الأدمن": "Admin",
-  "الدكتور": "Doctor",
-  "التمريض": "Nursing",
+  الأدمن: "Admin",
+  الدكتور: "Doctor",
+  التمريض: "Nursing",
   "قسم النساء والتوليد": "Obstetrics & Gynecology",
-  "زهراء": "ZAHRAA",
+  زهراء: "ZAHRAA",
   "رعاية متكاملة لصحة المرأة": "Women's Health & Gynecology",
-  "زهراء — رعاية متكاملة لصحة المرأة": "ZAHRAA — Women's Health & Gynecology",
+  "زهراء · رعاية متكاملة لصحة المرأة": "ZAHRAA · Women's Health & Gynecology",
   "لوحة الأدمن": "Admin dashboard",
   "نظرة شاملة على القسم": "Department overview",
-  "الأطباء": "Doctors",
+  الأطباء: "Doctors",
   "إجمالي الفواتير": "Total bills",
   "مستحق غير مدفوع": "Outstanding balance",
   "الأطباء وعدد الحالات": "Doctors and case totals",
-  "الاسم": "Name",
-  "التخصص": "Specialty",
-  "الخبرة": "Experience",
+  الاسم: "Name",
+  التخصص: "Specialty",
+  الخبرة: "Experience",
   "إجمالي الحالات": "Total cases",
-  "ولادات": "Deliveries",
-  "عمليات": "Surgeries",
-  "المواعيد": "Appointments",
-  "مواعيد": "Appointments",
-  "الهاتف": "Phone",
+  ولادات: "Deliveries",
+  عمليات: "Surgeries",
+  المواعيد: "Appointments",
+  مواعيد: "Appointments",
+  الهاتف: "Phone",
   "قائمة الأسعار": "Price list",
-  "الخدمة": "Service",
-  "السعر": "Price",
-  "الوردية": "Shift",
-  "القسم": "Ward",
-  "المرضى": "Patients",
-  "السن": "Age",
-  "الحالة": "Status",
-  "الطبيب": "Doctor",
-  "الغرفة": "Room",
-  "المتبقي": "Balance due",
+  الخدمة: "Service",
+  السعر: "Price",
+  الوردية: "Shift",
+  القسم: "Ward",
+  المرضى: "Patients",
+  السن: "Age",
+  الحالة: "Status",
+  الطبيب: "Doctor",
+  الغرفة: "Room",
+  المتبقي: "Balance due",
   "واجهة الدكتور": "Doctor view",
   "اختر الطبيب": "Choose a doctor",
   "مريضات حالياً": "Current patients",
   "مواعيد العيادة": "Clinic schedule",
   "مواعيد اليوم": "Today's appointments",
-  "الوقت": "Time",
-  "النوع": "Type",
-  "مريضاتي": "My patients",
+  الوقت: "Time",
+  النوع: "Type",
+  مريضاتي: "My patients",
   "واجهة التمريض": "Nursing view",
   "مهام اليوم والمريضات المقيمات": "Today's tasks and inpatients",
   "مهام اليوم": "Today's tasks",
   "المريضات المقيمات والعلامات الحيوية": "Inpatients and vital signs",
-  "المريضة": "Patient",
-  "الضغط": "Blood pressure",
-  "النبض": "Pulse",
-  "الحرارة": "Temperature",
-  "الحساسية": "Allergies",
+  المريضة: "Patient",
+  الضغط: "Blood pressure",
+  النبض: "Pulse",
+  الحرارة: "Temperature",
+  الحساسية: "Allergies",
   "فريق التمريض": "Nursing team",
   "واجهة المريضة": "Patient view",
   "اختر المريضة": "Choose a patient",
-  "اليوم": "Day",
-  "من": "From",
-  "إلى": "To",
+  اليوم: "Day",
+  من: "From",
+  إلى: "To",
   "قائمة أسعار الخدمات": "Service prices",
   "ملف المريضة": "Patient profile",
   "أسبوع الحمل": "Pregnancy week",
@@ -69,25 +70,43 @@ const english: Record<string, string> = {
   "آخر زيارة": "Last visit",
   "الزيارة القادمة": "Next visit",
   "العلامات الحيوية": "Vital signs",
-  "الوزن": "Weight",
-  "الفاتورة": "Bill",
-  "مدفوع": "Paid",
+  الوزن: "Weight",
+  الفاتورة: "Bill",
+  مدفوع: "Paid",
   "غير مدفوع": "Unpaid",
-  "الإجمالي": "Total",
-  "سنة": "years",
-  "الأسبوع": "Week",
-  "كجم": "kg",
-  "أطباء": "doctors",
+  الإجمالي: "Total",
+  سنة: "years",
+  الأسبوع: "Week",
+  كجم: "kg",
+  أطباء: "doctors",
   "خدمة بأسعار واضحة": "services with clear pricing",
-  "نظام واحد يجمع الأطباء والتمريض والمرضى — المواعيد، الحالات، والأسعار في مكان واحد.": "One place for doctors, nurses, and patients to manage appointments, cases, and pricing.",
+  "متابعة الحمل والولادة وصحة المرأة مع أطباء القسم. احجزي زيارتك وتابعي ملفك من مكان واحد.":
+    "Pregnancy, birth and women's health care with our department's doctors. Book your visits and follow your file in one place.",
+  "التنقل الرئيسي": "Main navigation",
+  القائمة: "Menu",
+  "تصفحي المكتبة": "Browse the library",
+  خدماتنا: "Our services",
+  أطباؤنا: "Our doctors",
+  حسابك: "Your account",
+  "سجلي الدخول أو أنشئي حساباً لحجز موعدك ومتابعة ملفك.":
+    "Sign in or create an account to book your visit and follow your file.",
+  "من المكتبة": "From the library",
+  "كل المقالات": "All articles",
+  "للكادر الطبي": "For staff",
+  "بيانات شخصية": "Personal details",
+  "الحمل والتاريخ المرضي": "Pregnancy and history",
+  "الطبيب والزيارات": "Doctor and visits",
+  "اختر اليوم": "Choose a day",
+  "اختر الوقت": "Choose a time",
+  "اختر الخدمة": "Choose a service",
   "الأطباء، التمريض، المرضى، الأسعار والإيرادات": "Doctors, nurses, patients, pricing, and revenue",
   "المواعيد، الحالات، وتفاصيل كل مريضة": "Appointments, cases, and patient details",
   "المهام، العلامات الحيوية، والغرف": "Tasks, vital signs, and rooms",
   "ملفي، مواعيدي، والفواتير": "My profile, appointments, and bills",
-  "لوحة الأدمن — زهراء": "Admin dashboard — ZAHRAA",
-  "واجهة الدكتور — زهراء": "Doctor view — ZAHRAA",
-  "واجهة التمريض — زهراء": "Nursing view — ZAHRAA",
-  "واجهة المريضة — زهراء": "Patient view — ZAHRAA",
+  "لوحة الأدمن · زهراء": "Admin dashboard · ZAHRAA",
+  "واجهة الدكتور · زهراء": "Doctor view · ZAHRAA",
+  "واجهة التمريض · زهراء": "Nursing view · ZAHRAA",
+  "واجهة المريضة · زهراء": "Patient view · ZAHRAA",
   "د. منى عبد الرحمن": "Dr. Mona Abdelrahman",
   "د. أحمد السيد": "Dr. Ahmed ElSayed",
   "د. سارة فؤاد": "Dr. Sara Fouad",
@@ -102,13 +121,13 @@ const english: Record<string, string> = {
   "أخصائي حقن مجهري وعقم": "IVF and infertility specialist",
   "أخصائي حمل حرج": "High-risk pregnancy specialist",
   "غرفة الولادة": "Delivery ward",
-  "الإقامة": "Inpatient ward",
-  "الحضانات": "Neonatal unit",
+  الإقامة: "Inpatient ward",
+  الحضانات: "Neonatal unit",
   "صباحي 8ص - 4م": "Morning 8 AM - 4 PM",
   "مسائي 4م - 12ص": "Evening 4 PM - 12 AM",
   "ليلي 12ص - 8ص": "Night 12 AM - 8 AM",
   "متابعة حمل": "Pregnancy follow-up",
-  "ولادة": "Labor and delivery",
+  ولادة: "Labor and delivery",
   "بعد الولادة": "Postpartum",
   "أمراض نساء": "Gynecology",
   "كشف عادي": "Standard consultation",
@@ -121,13 +140,13 @@ const english: Record<string, string> = {
   "تحاليل متابعة حمل": "Pregnancy follow-up tests",
   "إقامة يوم بالقسم": "One-day inpatient stay",
   "حضانة يوم": "One-day neonatal care",
-  "السبت": "Saturday",
-  "الأحد": "Sunday",
-  "الاثنين": "Monday",
-  "الثلاثاء": "Tuesday",
-  "الأربعاء": "Wednesday",
-  "الخميس": "Thursday",
-  "الجمعة": "Friday",
+  السبت: "Saturday",
+  الأحد: "Sunday",
+  الاثنين: "Monday",
+  الثلاثاء: "Tuesday",
+  الأربعاء: "Wednesday",
+  الخميس: "Thursday",
+  الجمعة: "Friday",
   "استشارة عقم": "Fertility consultation",
   "مراجعة بعد الولادة": "Postpartum review",
   "عملية قيصرية": "Cesarean section",
@@ -136,18 +155,18 @@ const english: Record<string, string> = {
   "تجهيز للعمليات": "Prepare for surgery",
   "متابعة الرضاعة": "Monitor breastfeeding",
   "لا يوجد": "None",
-  "بنسلين": "Penicillin",
+  بنسلين: "Penicillin",
   "حمل أول، سكر حمل مُتحكم فيه": "First pregnancy; gestational diabetes under control",
   "قيصرية سابقة 2022": "Previous cesarean section in 2022",
   "ولادة طبيعية منذ يومين": "Vaginal delivery two days ago",
   "تأخر إنجاب 4 سنوات": "Infertility for four years",
-  "أهلاً": "Hello",
+  أهلاً: "Hello",
   "موعدك القادم": "Your next appointment",
-  "مع": "with",
+  مع: "with",
   "فصيلة الدم": "Blood type",
-  "المكتبة التوعوية — زهراء": "Awareness library — ZAHRAA",
-  "إدارة مقالات المكتبة — زهراء": "Manage library articles — ZAHRAA",
-  "تعيين كلمة مرور جديدة — زهراء": "Set a new password — ZAHRAA",
+  "المكتبة التوعوية · زهراء": "Awareness library · ZAHRAA",
+  "إدارة مقالات المكتبة · زهراء": "Manage library articles · ZAHRAA",
+  "تعيين كلمة مرور جديدة · زهراء": "Set a new password · ZAHRAA",
   "إنشاء حساب": "Create account",
   "أنشئ حساباً واختر نوعه للبدء.": "Create an account and choose your role to get started.",
   "الاسم الكامل": "Full name",
@@ -155,12 +174,15 @@ const english: Record<string, string> = {
   "رقم الهاتف (اختياري)": "Phone number (optional)",
   "كلمة المرور": "Password",
   "نوع الحساب": "Account type",
-  "مريضة": "Patient",
-  "طبيب": "Doctor",
+  مريضة: "Patient",
+  طبيب: "Doctor",
   "ممرض/ة": "Nurse",
-  "اختيار الطبيب أو التمريض يحفظ طلبك مع بيانات التسجيل فقط؛ لا تُمنح صلاحيات الكادر قبل إعداد وموافقة الأدمن.": "Choosing doctor or nurse saves a request with the signup data only; staff access requires an administrator workflow and approval.",
-  "تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده.": "Account created. Check your email to confirm it.",
-  "تم إنشاء الحساب وحفظ الدور المطلوب. لا تُفعّل صلاحيات الكادر إلا بعد إعداد وموافقة الأدمن.": "Account created and requested role saved. Staff access requires administrator setup and approval.",
+  "اختيار الطبيب أو التمريض يحفظ طلبك مع بيانات التسجيل فقط؛ لا تُمنح صلاحيات الكادر قبل إعداد وموافقة الأدمن.":
+    "Choosing doctor or nurse saves a request with the signup data only; staff access requires an administrator workflow and approval.",
+  "تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده.":
+    "Account created. Check your email to confirm it.",
+  "تم إنشاء الحساب وحفظ الدور المطلوب. لا تُفعّل صلاحيات الكادر إلا بعد إعداد وموافقة الأدمن.":
+    "Account created and requested role saved. Staff access requires administrator setup and approval.",
   "جاري إنشاء الحساب...": "Creating account...",
   "تعذر إنشاء الحساب.": "Could not create the account.",
   "تسجيل الدخول": "Sign in",
@@ -183,39 +205,44 @@ const english: Record<string, string> = {
   "البريد الإلكتروني غير صالح.": "The email address is invalid.",
   "تم إنشاء الحساب وتسجيل الدخول.": "Account created and signed in.",
   "أنت مسجل الدخول بالفعل.": "You are already signed in.",
-  "صفحتي": "My page",
+  صفحتي: "My page",
   "جاري التحقق من الجلسة...": "Checking session...",
-  "الرئيسية": "Home",
+  الرئيسية: "Home",
   "المكتبة التوعوية": "Awareness library",
-  "مقالات قصيرة في الحمل والولادة وصحة المرأة والفحوصات والمتابعة": "Short articles on pregnancy, birth, women's health, checkups, and follow-up",
+  "مقالات قصيرة في الحمل والولادة وصحة المرأة والفحوصات والمتابعة":
+    "Short articles on pregnancy, birth, women's health, checkups, and follow-up",
   "ابحثي في المقالات": "Search articles",
-  "التصنيفات": "Categories",
-  "الكل": "All",
+  التصنيفات: "Categories",
+  الكل: "All",
   "لا توجد مقالات مطابقة لبحثك.": "No articles match your search.",
   "مقال تجريبي": "Sample article",
   "اقرئي المقال": "Read article",
-  "محتوى توعوي فقط، وليس تشخيصاً أو بديلاً عن الكشف الطبي.": "Awareness content only — not a diagnosis or a substitute for medical examination.",
+  "محتوى توعوي فقط، وليس تشخيصاً أو بديلاً عن الكشف الطبي.":
+    "Awareness content only, not a diagnosis or a substitute for medical examination.",
   "عودة إلى المكتبة": "Back to the library",
-  "التصنيف": "Category",
-  "المصدر": "Source",
+  التصنيف: "Category",
+  المصدر: "Source",
   "مراجعة الطبيب": "Reviewed by",
   "تاريخ النشر": "Published",
   "قيد التحديد": "TBD",
-  "هذا مقال تجريبي لعرض الشكل فقط، ويُستبدل بمقال مُراجَع قبل الإطلاق.": "This is a sample article showing the layout only; it will be replaced with a reviewed article before launch.",
+  "هذا مقال تجريبي لعرض الشكل فقط، ويُستبدل بمقال مُراجَع قبل الإطلاق.":
+    "This is a sample article showing the layout only; it will be replaced with a reviewed article before launch.",
   "هل تحتاجين إلى كشف أو متابعة؟": "Need a checkup or follow-up?",
-  "احجزي موعداً مع أحد أطباء القسم لمناقشة حالتك.": "Book an appointment with one of the department's doctors to discuss your case.",
+  "احجزي موعداً مع أحد أطباء القسم لمناقشة حالتك.":
+    "Book an appointment with one of the department's doctors to discuss your case.",
   "احجزي موعداً": "Book an appointment",
   "مقالات ذات صلة": "Related articles",
   "مقال مقترح لحالتك": "Suggested article for your condition",
   "إدارة مقالات المكتبة": "Manage library articles",
   "إضافة وتعديل مقالات المكتبة التوعوية": "Add and edit awareness library articles",
-  "هذه اللوحة محلية حالياً: التعديلات لا تُحفظ بعد، وستُربط بجدول المقالات في قاعدة البيانات.": "This panel is local-only for now: edits are not saved yet and will be wired to the articles table in the database.",
+  "هذه اللوحة محلية حالياً: التعديلات لا تُحفظ بعد، وستُربط بجدول المقالات في قاعدة البيانات.":
+    "This panel is local-only for now: edits are not saved yet and will be wired to the articles table in the database.",
   "تعديل مقال": "Edit article",
   "إضافة مقال": "Add article",
   "العنوان بالعربية": "Title (Arabic)",
   "العنوان بالإنجليزية": "Title (English)",
   "تجريبي / مسودة": "Sample / draft",
-  "منشور": "Published",
+  منشور: "Published",
   "ملخص بالعربية": "Summary (Arabic)",
   "ملخص بالإنجليزية": "Summary (English)",
   "النص بالعربية": "Body (Arabic)",
@@ -226,20 +253,22 @@ const english: Record<string, string> = {
   "وسوم الحالة (مفصولة بفواصل)": "Condition tags (comma-separated)",
   "حفظ التعديل": "Save changes",
   "إضافة المقال": "Add the article",
-  "إلغاء": "Cancel",
+  إلغاء: "Cancel",
   "المقالات الحالية": "Current articles",
-  "تعديل": "Edit",
-  "حذف": "Delete",
+  تعديل: "Edit",
+  حذف: "Delete",
   "الوضع الفاتح": "Light mode",
   "الوضع الداكن": "Dark mode",
-  "اللغة": "Language",
+  اللغة: "Language",
   "يرجى تسجيل الدخول أولاً للوصول إلى هذه الصفحة.": "Please sign in first to access this page.",
-  "حسابك لا يملك صلاحية الوصول بعد. تواصل مع الأدمن لتفعيل دورك.": "Your account does not have access yet. Contact the admin to activate your role.",
-  "إغلاق": "Dismiss",
+  "حسابك لا يملك صلاحية الوصول بعد. تواصل مع الأدمن لتفعيل دورك.":
+    "Your account does not have access yet. Contact the admin to activate your role.",
+  إغلاق: "Dismiss",
   "هذا الحقل مطلوب.": "This field is required.",
   "يرجى إدخال البريد الإلكتروني.": "Please enter your email address.",
   "يرجى إدخال كلمة المرور.": "Please enter your password.",
-  "كلمة المرور قصيرة. استخدم 6 أحرف على الأقل.": "Password is too short. Use at least 6 characters.",
+  "كلمة المرور قصيرة. استخدم 6 أحرف على الأقل.":
+    "Password is too short. Use at least 6 characters.",
   "6 أحرف على الأقل.": "At least 6 characters.",
   "تأكيد كلمة المرور": "Confirm password",
   "يرجى تأكيد كلمة المرور.": "Please confirm your password.",
@@ -249,23 +278,30 @@ const english: Record<string, string> = {
   "إخفاء كلمة المرور": "Hide password",
   "نسيت كلمة المرور؟": "Forgot your password?",
   "جاري إرسال رابط الاستعادة...": "Sending reset link...",
-  "إذا كان هذا البريد مسجلاً، ستصلك رسالة فيها رابط لاستعادة كلمة المرور.": "If this email is registered, you will receive a password reset link.",
-  "تعذر إرسال رابط الاستعادة. حاول مرة أخرى لاحقاً.": "Could not send the reset link. Try again later.",
-  "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.": "Could not reach the server. Check your internet connection and try again.",
-  "حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.": "A server error occurred. Please try again shortly.",
+  "إذا كان هذا البريد مسجلاً، ستصلك رسالة فيها رابط لاستعادة كلمة المرور.":
+    "If this email is registered, you will receive a password reset link.",
+  "تعذر إرسال رابط الاستعادة. حاول مرة أخرى لاحقاً.":
+    "Could not send the reset link. Try again later.",
+  "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.":
+    "Could not reach the server. Check your internet connection and try again.",
+  "حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.":
+    "A server error occurred. Please try again shortly.",
   "تعيين كلمة مرور جديدة": "Set a new password",
   "كلمة المرور الجديدة": "New password",
   "حفظ كلمة المرور": "Save password",
   "جاري الحفظ...": "Saving...",
   "تم تغيير كلمة المرور. يمكنك الآن تسجيل الدخول.": "Password changed. You can now sign in.",
   "تعذر تغيير كلمة المرور.": "Could not change the password.",
-  "رابط الاستعادة غير صالح أو منتهي. اطلب رابطاً جديداً من صفحة تسجيل الدخول.": "This reset link is invalid or expired. Request a new one from the sign-in page.",
+  "رابط الاستعادة غير صالح أو منتهي. اطلب رابطاً جديداً من صفحة تسجيل الدخول.":
+    "This reset link is invalid or expired. Request a new one from the sign-in page.",
   "جاري التحميل...": "Loading...",
   "الصفحة غير موجودة": "Page not found",
-  "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.": "The page you're looking for doesn't exist or has been moved.",
+  "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.":
+    "The page you're looking for doesn't exist or has been moved.",
   "العودة للرئيسية": "Go home",
   "تعذر تحميل هذه الصفحة": "This page didn't load",
-  "حدث خطأ من جهتنا. جرّب التحديث أو عد إلى الصفحة الرئيسية.": "Something went wrong on our end. You can try refreshing or head back home.",
+  "حدث خطأ من جهتنا. جرّب التحديث أو عد إلى الصفحة الرئيسية.":
+    "Something went wrong on our end. You can try refreshing or head back home.",
   "حاول مرة أخرى": "Try again",
   "نظام الإدارة": "Management System",
   "مقال تجريبي: متابعة الحمل": "Sample: Pregnancy follow-up",
@@ -283,8 +319,8 @@ const english: Record<string, string> = {
   "لا توجد مريضات مقيمات حالياً.": "No inpatients right now.",
   "لا توجد فواتير بعد.": "No bills yet.",
   "لا يوجد موعد قادم": "No upcoming appointment",
-  "مواعيدي": "My appointments",
-  "التاريخ": "Date",
+  مواعيدي: "My appointments",
+  التاريخ: "Date",
   "لا يوجد ملف مريضة مرتبط بحسابك بعد. تواصل مع إدارة القسم لإنشاء ملفك.":
     "No patient record is linked to your account yet. Please contact the department administration to create your file.",
   "لا توجد مريضات لهذا الطبيب بعد.": "No patients for this doctor yet.",
@@ -295,7 +331,7 @@ const english: Record<string, string> = {
   "أكملي بيانات ملفك حتى تكون حالتك مسجلة بدقة قبل الحجز.":
     "Complete your profile so your status is recorded accurately before booking.",
   "رقم الهاتف": "Phone number",
-  "اختر": "Choose",
+  اختر: "Choose",
   "حفظ الملف والمتابعة للحجز": "Save profile and continue to booking",
   "تعذر حفظ الملف. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع إدارة القسم.":
     "Could not save your profile. Try again, and if it persists contact the department administration.",
@@ -316,43 +352,270 @@ const english: Record<string, string> = {
   "التواريخ والأوقات المتاحة": "Available dates and times",
   "لا توجد مواعيد متاحة لهذا الطبيب خلال الأيام الأربعة عشر القادمة.":
     "No appointments are available with this doctor in the next 14 days.",
-  "محجوز": "Booked",
-  "انتهى": "Passed",
+  محجوز: "Booked",
+  انتهى: "Passed",
   "تأكيد الحجز": "Confirm booking",
   "جاري تأكيد الحجز...": "Confirming booking...",
   "تم تأكيد حجزك.": "Your booking is confirmed.",
   "يرجى اختيار الخدمة أولاً.": "Please choose a service first.",
-  "هذا الموعد تم حجزه للتو. اختر وقتاً آخر.":
-    "This time was just booked. Please pick another time.",
+  "هذا الموعد تم حجزه للتو. اختر وقتاً آخر.": "This time was just booked. Please pick another time.",
   "تعذر إتمام الحجز. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع إدارة القسم.":
     "Could not complete the booking. Try again, and if it persists contact the department administration.",
   "يرجى إدخال سن صحيح بين 10 و 80.": "Please enter a valid age between 10 and 80.",
   "يرجى اختيار فصيلة الدم.": "Please choose your blood type.",
   "يرجى اختيار الحالة.": "Please choose your status.",
-  "يرجى إدخال أسبوع حمل صحيح بين 1 و 42.":
-    "Please enter a valid pregnancy week between 1 and 42.",
+  "يرجى إدخال أسبوع حمل صحيح بين 1 و 42.": "Please enter a valid pregnancy week between 1 and 42.",
+  "تسجيل الدخول · زهراء": "Sign in · ZAHRAA",
+  "إنشاء حساب · زهراء": "Create account · ZAHRAA",
+  "حسابك قيد التفعيل": "Your account is being activated",
+  "أهلاً بعودتك": "Welcome back",
+  "ليس لديك حساب؟": "No account yet?",
+  "لديك حساب بالفعل؟": "Already have an account?",
+  "تم إنشاء الحساب": "Account created",
+  "حساب واحد لحجز مواعيدك ومتابعة ملفك.": "One account to book your visits and follow your file.",
+  "رعاية تكبر معك، من أول سؤال إلى ما بعد الولادة.":
+    "Care that grows with you, from the first question to life after birth.",
+  "رحلة واحدة، وفريق واحد معك": "One journey, one team beside you",
+  "قبل الحمل": "Before pregnancy",
+  "ابدئي بكشف هادئ واسألي كل ما يشغلك، سواء كنت تخططين للحمل أو تتابعين صحتك.":
+    "Start with an unhurried consultation and ask whatever is on your mind, whether you are planning a pregnancy or looking after your health.",
+  "أثناء الحمل": "During pregnancy",
+  "زيارات متابعة وسونار وتحاليل، وبيانات متابعتك محفوظة في ملفك.":
+    "Follow-up visits, ultrasound and tests, with your details kept in your file.",
+  "يوم الولادة": "The day of birth",
+  "فريق يعرف ملفك، وغرفة إقامة، وحضانة إذا احتاجها مولودك.":
+    "A team that knows your file, a room to stay in, and neonatal care if your baby needs it.",
+  "مراجعة لك بعد الولادة، ومتابعة للرضاعة، وطبيب تعرفينه للزيارة القادمة.":
+    "A postpartum review, breastfeeding follow-up, and a doctor you already know for the next visit.",
+  "خدماتنا حسب ما تحتاجين": "Services for what you need",
+  "الكشف والاستشارة": "Consultations",
+  "السونار والتحاليل": "Ultrasound and tests",
+  "الولادة والعمليات": "Birth and surgery",
+  "الإقامة والمولود": "Stay and newborn",
+  "تعرّفي على أطبائك": "Meet your doctors",
+  "احجزي في ثلاث خطوات": "Book in three steps",
+  "أنشئي ملفك": "Create your file",
+  "بياناتك الأساسية مرة واحدة، ليعرف الطبيب حالتك قبل الزيارة.":
+    "Your basic details, once, so the doctor knows your case before the visit.",
+  "اختاري الطبيب والوقت": "Choose a doctor and time",
+  "ترين المواعيد المتاحة فعلاً خلال الأيام الأربعة عشر القادمة.":
+    "See the times that are really open over the next 14 days.",
+  "أكّدي الحجز": "Confirm your booking",
+  "يظهر موعدك في صفحتك فوراً مع اسم الطبيب.":
+    "Your visit appears on your page right away, with the doctor's name.",
+  "اقرئي قبل زيارتك": "Read before your visit",
+  "موعدك القادم يبدأ من هنا.": "Your next visit starts here.",
+  "لديّ حساب": "I have an account",
+  الموقع: "Site",
+  للمريضات: "For patients",
+  "دخول الكادر الطبي": "Staff sign-in",
+  المواضيع: "Topics",
+  "نتائج البحث": "Search results",
+  "جرّبي كلمة أخرى أو اختاري موضوعاً من الأعلى.": "Try another word or pick a topic above.",
+  "ابدئي من هنا": "Start here",
+  "حجم النص": "Text size",
+  "نص أصغر": "Smaller text",
+  "نص متوسط": "Medium text",
+  "نص أكبر": "Larger text",
+  "المقال التالي": "Next article",
+  احجزي: "Book",
+  "أقسام الصفحة": "Page sections",
+  ملفي: "My file",
+  فواتيري: "My bills",
+  رجوع: "Back",
+  تغيير: "Change",
+  "هذا الوقت لم يعد متاحاً. اختاري وقتاً آخر.": "That time is no longer available. Pick another one.",
+  صباحاً: "Morning",
+  "بعد الظهر": "Afternoon",
+  مساءً: "Evening",
+  "حجز موعد آخر": "Book another visit",
+  "ملفك أولاً": "First, your file",
+  "أكملي بياناتك مرة واحدة حتى يعرف الطبيب حالتك بدقة قبل الزيارة.":
+    "Fill this in once, so your doctor knows your situation before the visit.",
+  "ما سبب زيارتك؟": "What brings you in?",
+  "الاختيار المناسب لأول زيارة، أو إذا لم تكوني متأكدة مما تحتاجين.":
+    "The right choice for a first visit, or if you are not sure what you need.",
+  "أو خدمة محددة": "Or a specific service",
+  "مع أي طبيب؟": "Which doctor?",
+  "متى يناسبك؟": "When suits you?",
+  "اختاري طبيباً آخر": "Pick another doctor",
+  مكتمل: "Full",
+  "راجعي موعدك": "Check your visit",
+  "من الحمل": "of pregnancy",
+  "عرض زياراتي": "See my visits",
+  زياراتي: "My visits",
+  "متى نراكِ؟": "When shall we see you?",
+  "ابدئي بأول زيارة": "Start with your first visit",
+  "لا يوجد موعد قادم. اختاري الطبيب والوقت المناسبين لكِ.":
+    "You have no upcoming visit. Pick the doctor and time that suit you.",
+  "ننشئ ملفك في دقائق، ثم تختارين الطبيب والوقت.":
+    "We set up your file in a few minutes, then you pick a doctor and a time.",
+  "المبلغ المستحق": "Amount due",
+  "عرض الفواتير": "See bills",
+  "لتغيير الموعد أو إلغائه، تواصلي مع إدارة القسم.":
+    "To change or cancel this visit, contact the department.",
+  "مواعيد لاحقة": "Later visits",
+  "لا توجد مواعيد أخرى.": "No other visits booked.",
+  "زيارات سابقة": "Past visits",
+  "لا توجد زيارات سابقة.": "No past visits yet.",
+  "إنشاء ملفك": "Create your file",
+  "حفظ الملف": "Save file",
+  "لا يوجد ملف مريضة.": "No patient file.",
+  "آخر قراءة للعلامات الحيوية": "Latest vital signs",
+  "يسجلها التمريض في زيارتك القادمة.": "The nurses record these at your next visit.",
+  "لا يوجد مبلغ مستحق": "Nothing to pay",
+  "الدفع من الموقع غير متاح حالياً. تواصلي مع إدارة القسم للدفع.":
+    "Online payment is not available yet. Contact the department to pay.",
+  المريضات: "Patients",
+  "الأسبوع القادم": "Week",
+  المهام: "Tasks",
+  الغرف: "Rooms",
+  الفريق: "Team",
+  "نظرة عامة": "Overview",
+  الأسعار: "Prices",
+  تراجع: "Undo",
+  "لم يُحفظ التعديل: ليست لديك صلاحية، أو حُذف السجل.":
+    "Not saved: you do not have permission, or the record was deleted.",
+  "تعذر الحفظ. حاول مرة أخرى.": "Could not save. Try again.",
+  "راجع الرقم المكتوب.": "Check this number.",
+  "اكتب الضغط بهذا الشكل: 120/80": "Write blood pressure like this: 120/80",
+  "موعد جديد": "New appointment",
+  "مهمة جديدة": "New task",
+  "فاتورة جديدة": "New bill",
+  "تعديل الموعد": "Change appointment",
+  "الاسم أو الهاتف أو الغرفة": "Name, phone or room",
+  "لا توجد مريضة بهذا البحث.": "No patient matches.",
+  "تم تعديل الموعد.": "Appointment changed.",
+  "تمت إضافة الموعد.": "Added to the schedule.",
+  "تم إلغاء الموعد.": "Appointment cancelled.",
+  "حفظ الموعد": "Save appointment",
+  "إلغاء الموعد": "Cancel appointment",
+  "سيُحذف هذا الموعد من جدول الطبيب ومن صفحة المريضة.":
+    "This removes the appointment from the doctor's schedule and the patient's page.",
+  "نعم، إلغاء الموعد": "Yes, cancel it",
+  "الاحتفاظ بالموعد": "Keep it",
+  "تمت إضافة المهمة.": "Task added.",
+  المهمة: "Task",
+  "اليوم المطلوب": "Day",
+  غداً: "Tomorrow",
+  "إضافة المهمة": "Add task",
+  "إضافة مهمة": "Add task",
+  "تمت إضافة الفاتورة.": "Bill added.",
+  "السعر بالجنيه": "Price in EGP",
+  "إضافة الفاتورة": "Add bill",
+  "إضافة فاتورة": "Add bill",
+  "الوزن بالكيلوجرام": "Weight in kg",
+  "تم حفظ العلامات الحيوية.": "Vital signs saved.",
+  "تُحفظ آخر قراءة فقط، وتحل محل القراءة السابقة.":
+    "Only the latest reading is kept. It replaces the one before.",
+  "حفظ القراءة": "Save reading",
+  "تم حفظ الملف.": "File saved.",
+  "تسجيل العلامات الحيوية": "Record vital signs",
+  "إضافة موعد": "Add appointment",
+  "تعديل البيانات": "Edit details",
+  الزيارات: "Visits",
+  "ابحث عن مريضة": "Find a patient",
+  "كل الأطباء": "All doctors",
+  "كل الحالات": "All statuses",
+  "البحث في كل المريضات": "Search all patients",
+  "عرض المزيد": "Show more",
+  "المريضة القادمة": "Next patient",
+  "فتح الملف": "Open file",
+  "حسابك غير مرتبط بملف طبيب": "Your account is not linked to a doctor",
+  "اطلب من إدارة القسم ربط حسابك بملفك حتى تظهر مواعيدك هنا.":
+    "Ask the department to link your account to your record, so your appointments show here.",
+  "لا توجد مواعيد قادمة": "No upcoming appointments",
+  "لا توجد مواعيد اليوم.": "No appointments today.",
+  "يوم العيادة القادم": "Next clinic day",
+  "لا توجد مواعيد محجوزة بعد.": "Nothing booked yet.",
+  "المواعيد المحجوزة": "Booked",
+  "لا توجد عيادة هذا الأسبوع": "No clinic this week",
+  "مواعيد العيادة تضبطها إدارة القسم.": "Clinic hours are set by the department.",
+  "خارج مواعيد العيادة": "Outside clinic hours",
+  "تم إنهاء المهمة.": "Task done.",
+  "تم تحديث المهمة.": "Task updated.",
+  "مهمة متأخرة": "Overdue task",
+  "المهمة القادمة": "Next task",
+  "تم التنفيذ": "Done",
+  "انتهت كل المهام": "All tasks are done",
+  "مهام متأخرة": "Overdue",
+  "مهام لاحقة": "Later",
+  "انتهت اليوم": "Finished today",
+  "تحتاج قراءة للعلامات الحيوية": "Needs vital signs",
+  "كل القراءات مسجلة": "All readings are in",
+  "في الوردية الآن": "On shift now",
+  "لا توجد وردية مسجلة الآن": "No shift on record right now",
+  "بدون قسم": "No ward",
+  "لا يوجد تمريض مسجل بعد.": "No nurses on record yet.",
+  "كل الفواتير مدفوعة": "Every bill is paid",
+  "عرض الفواتير غير المدفوعة": "See unpaid bills",
+  "عدد الفواتير": "Bills",
+  "المريضات حالياً لكل طبيب": "Current patients by doctor",
+  "تم تسجيل الدفع.": "Marked as paid.",
+  "تسجيل الدفع": "Mark paid",
+  "المدفوع والمستحق": "Paid and unpaid",
+  "إجمالي الفواتير حسب الخدمة": "Billed by service",
+  "الأسعار ومواعيد العيادة": "Prices and clinic hours",
+  "ما تغيّره هنا يظهر للمريضات في صفحة الحجز.":
+    "What you change here shows on the patients' booking page.",
+  "تم تحديث السعر.": "Price updated.",
+  "تعديل السعر": "Edit price",
+  حفظ: "Save",
+  "تم حذف موعد العيادة.": "Clinic hours removed.",
+  "وقت النهاية يجب أن يكون بعد البداية.": "The end must be after the start.",
+  "يتداخل مع موعد موجود.": "This overlaps existing hours.",
+  "إضافة يوم عيادة": "Add clinic day",
+  "إدارة المقالات": "Manage articles",
+  "ظهر التعديل هنا فقط، ولم يُحفظ في الموقع.": "Shown here only. It is not saved to the site.",
+  "حُذف المقال من هذه القائمة فقط.": "Removed from this list only.",
+  العنوان: "Title",
+  الملخص: "Summary",
+  النص: "Text",
+  "افصل بين الفقرات بسطر فارغ.": "Leave an empty line between paragraphs.",
+  "إذا تُرك الإنجليزي فارغاً يظهر النص العربي مكانه.":
+    "If the English is left empty, the Arabic text shows instead.",
+  "مقالات المكتبة": "Library articles",
+  "هذه الصفحة للتجربة حالياً: التعديلات لا تُحفظ وتختفي عند إعادة تحميل الصفحة.":
+    "This page is a trial for now: changes are not saved and disappear when you reload.",
+  "مقال جديد": "New article",
+  "تفاصيل النشر": "Publishing details",
+  "تطبيق التعديل": "Apply changes",
+  "كما يظهر في المكتبة": "How it looks in the library",
+  "عنوان المقال": "Article title",
+  الفواتير: "Bills",
+  "مثال: 120/80": "Example: 120/80",
+  "نبضة في الدقيقة": "beats a minute",
+  مئوية: "Celsius",
+  "أيام الأسبوع": "Days of the week",
+  متاح: "Open",
+  "لا عيادة": "No clinic",
+  "لا توجد عيادة في هذا اليوم": "No clinic on this day",
+  يومي: "Today",
+  لليوم: "Today",
+  للغد: "Tomorrow",
+  حتى: "to",
 };
 
 /**
  * Route head() titles are authored in Arabic (the default language), so the
  * tab title does not follow the language switcher by itself. Translate it
- * segment by segment ("Page — Section") in whichever direction is needed;
+ * segment by segment ("Page · Section") in whichever direction is needed;
  * unknown segments (e.g. a future article title) are left as-is.
  */
 export function translateTitle(title: string, language: Language): string {
   if (language === "en") {
     if (english[title]) return english[title];
     return title
-      .split(" — ")
+      .split(" · ")
       .map((part) => english[part] ?? part)
-      .join(" — ");
+      .join(" · ");
   }
   const arabicByEnglish = new Map(Object.entries(english).map(([ar, en]) => [en, ar]));
   if (arabicByEnglish.has(title)) return arabicByEnglish.get(title) as string;
   return title
-    .split(" — ")
+    .split(" · ")
     .map((part) => arabicByEnglish.get(part) ?? part)
-    .join(" — ");
+    .join(" · ");
 }
 
 type PreferencesContextValue = {
@@ -411,7 +674,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     theme,
     setLanguage,
     setTheme,
-    t: (text: string) => (language === "en" ? english[text] ?? text : text),
+    t: (text: string) => (language === "en" ? (english[text] ?? text) : text),
   };
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
@@ -423,47 +686,33 @@ export function usePreferences() {
   return value;
 }
 
+/** Theme toggle and language switch. Each is one button naming what it switches to. */
 export function PreferencesBar() {
   const { language, theme, setLanguage, setTheme, t } = usePreferences();
-  const controlClass = "grid size-9 place-items-center rounded-md border bg-background text-foreground hover:bg-accent";
+  const nextTheme = theme === "light" ? "dark" : "light";
+  const themeLabel = t(nextTheme === "dark" ? "الوضع الداكن" : "الوضع الفاتح");
+  const nextLanguage = language === "ar" ? "en" : "ar";
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-1 rounded-md border bg-background p-1">
-        <button
-          type="button"
-          className={`${controlClass} ${theme === "light" ? "bg-accent" : ""}`}
-          aria-label={t("الوضع الفاتح")}
-          aria-pressed={theme === "light"}
-          title={t("الوضع الفاتح")}
-          onClick={() => setTheme("light")}
-        >
-          <Sun className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={`${controlClass} ${theme === "dark" ? "bg-accent" : ""}`}
-          aria-label={t("الوضع الداكن")}
-          aria-pressed={theme === "dark"}
-          title={t("الوضع الداكن")}
-          onClick={() => setTheme("dark")}
-        >
-          <Moon className="size-4" />
-        </button>
-      </div>
-      <label className="flex h-10 items-center gap-2 rounded-md border bg-background px-2.5 text-sm">
-        <Languages className="size-4 text-muted-foreground" />
-        <span className="sr-only">{t("اللغة")}</span>
-        <select
-          aria-label={t("اللغة")}
-          className="bg-transparent outline-none"
-          value={language}
-          onChange={(event) => setLanguage(event.target.value as Language)}
-        >
-          <option value="ar">العربية</option>
-          <option value="en">English</option>
-        </select>
-      </label>
+    <div className="flex items-center gap-1">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={themeLabel}
+        title={themeLabel}
+        onClick={() => setTheme(nextTheme)}
+      >
+        {nextTheme === "dark" ? <Moon /> : <Sun />}
+      </Button>
+      <Button
+        variant="ghost"
+        className="px-3"
+        lang={nextLanguage}
+        onClick={() => setLanguage(nextLanguage)}
+      >
+        <Languages />
+        {nextLanguage === "ar" ? "العربية" : "English"}
+      </Button>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { redirect } from "@tanstack/react-router";
 import type { Session } from "@supabase/supabase-js";
+import type { NextTarget } from "@/lib/next-path";
 import { supabase } from "@/integrations/supabase/client";
 
 export { authErrorKey } from "@/lib/auth-errors";
@@ -33,14 +34,14 @@ export async function fetchRole(userId: string): Promise<AppRole | null> {
  * navigations are guarded here before the page loads. Admin may view all
  * pages; anyone else is sent to their own role page.
  */
-export async function requireRole(allowed: AppRole) {
+export async function requireRole(allowed: AppRole, next?: NextTarget) {
   if (typeof window === "undefined") return { role: null as AppRole | null };
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) throw redirect({ to: "/", search: { notice: "sign-in-required" } });
+  if (!session) throw redirect({ to: "/login", search: { notice: "sign-in-required", next } });
   const role = await fetchRole(session.user.id);
-  if (!role) throw redirect({ to: "/", search: { notice: "role-pending" } });
+  if (!role) throw redirect({ to: "/login", search: { notice: "role-pending" } });
   if (role !== "admin" && role !== allowed) throw redirect({ to: roleHome[role] });
   return { role };
 }
@@ -61,17 +62,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    let latest = 0;
 
     async function applySession(next: Session | null) {
-      if (cancelled) return;
+      const call = ++latest;
+      // Set both together, so a new session never shows up without its role.
+      const nextRole = next ? await fetchRole(next.user.id).catch(() => null) : null;
+      // A slower earlier lookup must not overwrite a newer sign-in or sign-out.
+      if (cancelled || call !== latest) return;
       setSession(next);
-      if (!next) {
-        setRole(null);
-        setLoading(false);
-        return;
-      }
-      const nextRole = await fetchRole(next.user.id).catch(() => null);
-      if (cancelled) return;
       setRole(nextRole);
       setLoading(false);
     }

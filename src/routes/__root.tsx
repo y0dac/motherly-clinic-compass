@@ -14,7 +14,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PreferencesProvider } from "../components/Preferences";
+import { Toaster } from "../components/ui/sonner";
 import { AuthProvider } from "../lib/auth";
+import { ZahraaFlower } from "../components/art/ZahraaFlower";
+import { Button } from "../components/ui/button";
 
 /**
  * 404/error screens render outside PreferencesProvider, so read the saved
@@ -36,30 +39,44 @@ function NotFoundComponent() {
   const language = useSavedLanguage();
   const ar = language === "ar";
   return (
-    <div
-      dir={ar ? "rtl" : "ltr"}
-      className="flex min-h-screen items-center justify-center bg-background px-4"
+    <StatusScreen
+      rtl={ar}
+      title={ar ? "الصفحة غير موجودة" : "Page not found"}
+      text={
+        ar
+          ? "الصفحة التي تبحث عنها غير موجودة أو تم نقلها."
+          : "The page you're looking for doesn't exist or has been moved."
+      }
     >
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">
-          {ar ? "الصفحة غير موجودة" : "Page not found"}
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {ar
-            ? "الصفحة التي تبحث عنها غير موجودة أو تم نقلها."
-            : "The page you're looking for doesn't exist or has been moved."}
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="btn-grow inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            {ar ? "العودة للرئيسية" : "Go home"}
-          </Link>
-        </div>
-      </div>
-    </div>
+      <Button asChild>
+        <Link to="/">{ar ? "العودة للرئيسية" : "Go home"}</Link>
+      </Button>
+    </StatusScreen>
+  );
+}
+
+/** Shared layout of the 404 and error screens, with the flower at rest. */
+function StatusScreen({
+  rtl,
+  title,
+  text,
+  children,
+}: {
+  rtl: boolean;
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  return (
+    <main
+      dir={rtl ? "rtl" : "ltr"}
+      className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-center"
+    >
+      <ZahraaFlower className="max-w-56" />
+      <h1 className="type-page mt-6">{title}</h1>
+      <p className="mt-2 max-w-md text-muted-foreground">{text}</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">{children}</div>
+    </main>
   );
 }
 
@@ -73,38 +90,27 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div
-      dir={ar ? "rtl" : "ltr"}
-      className="flex min-h-screen items-center justify-center bg-background px-4"
+    <StatusScreen
+      rtl={ar}
+      title={ar ? "تعذر تحميل هذه الصفحة" : "This page didn't load"}
+      text={
+        ar
+          ? "حدث خطأ من جهتنا. جرّب التحديث أو عد إلى الصفحة الرئيسية."
+          : "Something went wrong on our end. You can try refreshing or head back home."
+      }
     >
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {ar ? "تعذر تحميل هذه الصفحة" : "This page didn't load"}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {ar
-            ? "حدث خطأ من جهتنا. جرّب التحديث أو عد إلى الصفحة الرئيسية."
-            : "Something went wrong on our end. You can try refreshing or head back home."}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {ar ? "حاول مرة أخرى" : "Try again"}
-          </button>
-          <a
-            href="/"
-            className="btn-grow inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
-          >
-            {ar ? "العودة للرئيسية" : "Go home"}
-          </a>
-        </div>
-      </div>
-    </div>
+      <Button
+        onClick={() => {
+          router.invalidate();
+          reset();
+        }}
+      >
+        {ar ? "حاول مرة أخرى" : "Try again"}
+      </Button>
+      <Button asChild variant="outline">
+        <a href="/">{ar ? "العودة للرئيسية" : "Go home"}</a>
+      </Button>
+    </StatusScreen>
   );
 }
 
@@ -131,18 +137,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "زهراء — رعاية متكاملة لصحة المرأة" },
+      { title: "زهراء · رعاية متكاملة لصحة المرأة" },
       {
         name: "description",
         content:
-          "ZAHRAA — Women's Health & Gynecology. Appointments, cases, and pricing for doctors, nursing, and patients in one place.",
+          "ZAHRAA · Women's Health & Gynecology. Appointments, cases, and pricing for doctors, nursing, and patients in one place.",
       },
       { name: "author", content: "ZAHRAA" },
-      { property: "og:title", content: "ZAHRAA — Women's Health & Gynecology" },
+      { property: "og:title", content: "ZAHRAA · Women's Health & Gynecology" },
       {
         property: "og:description",
         content:
-          "Women's health and gynecology care — appointments, cases, and pricing for doctors, nursing, and patients in one place.",
+          "Women's health and gynecology care: appointments, cases, and pricing for doctors, nursing, and patients in one place.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -155,7 +161,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/favicon.ico", type: "image/x-icon" },
@@ -169,7 +175,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="ar" dir="rtl">
       <head>
         <HeadContent />
       </head>
@@ -191,6 +197,7 @@ function RootComponent() {
           <RouteProgress />
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
+          <Toaster />
         </AuthProvider>
       </PreferencesProvider>
     </QueryClientProvider>

@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePreferences } from "@/components/Preferences";
-import {
-  FieldError,
-  PasswordField,
-  focusFirstInvalid,
-  inputClassName,
-} from "@/components/form-fields";
+import { ChoiceRadio } from "@/components/ChoiceCard";
+import { Field, PasswordField, focusFirstInvalid } from "@/components/form-fields";
+import { Notice } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { authErrorKey } from "@/lib/auth";
 import {
   PASSWORD_MIN_LENGTH,
@@ -18,6 +17,8 @@ import {
 } from "@/lib/validation";
 
 type RequestedRole = "patient" | "doctor" | "nurse";
+
+export type CreatedAccount = { role: RequestedRole; signedIn: boolean };
 
 const roles: { value: RequestedRole; label: string }[] = [
   { value: "patient", label: "مريضة" },
@@ -33,13 +34,13 @@ type FieldErrors = {
   confirmPassword?: string | undefined;
 };
 
-export function SignUpForm() {
+/** Form only; the surrounding card and heading belong to the page. */
+export function SignUpForm({ onCreated }: { onCreated: (account: CreatedAccount) => void }) {
   const { t } = usePreferences();
   const [role, setRole] = useState<RequestedRole>("patient");
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
-  const [created, setCreated] = useState<{ role: RequestedRole; signedIn: boolean } | null>(null);
 
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
@@ -70,7 +71,6 @@ export function SignUpForm() {
 
     setSubmitting(true);
     setError("");
-    setCreated(null);
 
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -94,9 +94,7 @@ export function SignUpForm() {
 
       // data.session is set when email confirmation is disabled: the user
       // is already signed in, so don't tell them to check their email.
-      setCreated({ role, signedIn: !!data.session });
-      form.reset();
-      setRole("patient");
+      onCreated({ role, signedIn: !!data.session });
     } catch (signupError) {
       setError(t(authErrorKey(signupError as Error, "تعذر إنشاء الحساب.")));
     } finally {
@@ -105,148 +103,112 @@ export function SignUpForm() {
   }
 
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-soft sm:p-6">
-      <h2 className="text-xl font-semibold">{t("إنشاء حساب")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t("أنشئ حساباً واختر نوعه للبدء.")}</p>
-
-      <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("الاسم الكامل")}
-            <input
-              name="fullName"
-              autoComplete="name"
-              required
-              aria-invalid={!!fieldErrors.fullName}
-              aria-describedby={fieldErrors.fullName ? "sign-up-name-error" : undefined}
-              onChange={() => clearFieldError("fullName")}
-              className={inputClassName}
-            />
-            <FieldError id="sign-up-name-error" message={fieldErrors.fullName} />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("البريد الإلكتروني")}
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              aria-invalid={!!fieldErrors.email}
-              aria-describedby={fieldErrors.email ? "sign-up-email-error" : undefined}
-              onChange={() => clearFieldError("email")}
-              className={inputClassName}
-            />
-            <FieldError id="sign-up-email-error" message={fieldErrors.email} />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("رقم الهاتف (اختياري)")}
-            <input
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              dir="ltr"
-              aria-invalid={!!fieldErrors.phone}
-              aria-describedby={fieldErrors.phone ? "sign-up-phone-error" : undefined}
-              onChange={() => clearFieldError("phone")}
-              className={`${inputClassName} text-start`}
-            />
-            <FieldError id="sign-up-phone-error" message={fieldErrors.phone} />
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("كلمة المرور")}
-            <PasswordField
-              name="password"
-              autoComplete="new-password"
-              minLength={PASSWORD_MIN_LENGTH}
-              required
-              error={fieldErrors.password}
-              errorId="sign-up-password-error"
-              aria-describedby={fieldErrors.password ? undefined : "sign-up-password-hint"}
-              onChange={() => clearFieldError("password")}
-            />
-            {fieldErrors.password ? (
-              <FieldError id="sign-up-password-error" message={fieldErrors.password} />
-            ) : (
-              <span
-                id="sign-up-password-hint"
-                className="block text-xs font-normal text-muted-foreground"
-              >
-                {t("6 أحرف على الأقل.")}
-              </span>
-            )}
-          </label>
-          <label className="space-y-1.5 text-sm font-medium">
-            {t("تأكيد كلمة المرور")}
-            <PasswordField
-              name="confirmPassword"
-              autoComplete="new-password"
-              required
-              error={fieldErrors.confirmPassword}
-              errorId="sign-up-confirm-error"
-              onChange={() => clearFieldError("confirmPassword")}
-            />
-            <FieldError id="sign-up-confirm-error" message={fieldErrors.confirmPassword} />
-          </label>
-        </div>
-
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">{t("نوع الحساب")}</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {roles.map((option) => (
-              <label
-                key={option.value}
-                className={`hover-grow flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm ${
-                  role === option.value ? "border-primary bg-primary/5" : "bg-background"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={option.value}
-                  checked={role === option.value}
-                  onChange={() => setRole(option.value)}
-                  className="accent-primary"
-                />
-                {t(option.label)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {role !== "patient" && (
-          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-            {t(
-              "اختيار الطبيب أو التمريض يحفظ طلبك مع بيانات التسجيل فقط؛ لا تُمنح صلاحيات الكادر قبل إعداد وموافقة الأدمن.",
-            )}
-          </p>
-        )}
-
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {created && (
-          <p role="status" className="rounded-lg bg-muted p-3 text-sm">
-            {created.role !== "patient"
-              ? t(
-                  "تم إنشاء الحساب وحفظ الدور المطلوب. لا تُفعّل صلاحيات الكادر إلا بعد إعداد وموافقة الأدمن.",
-                )
-              : created.signedIn
-                ? t("تم إنشاء الحساب وتسجيل الدخول.")
-                : t("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده.")}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+    <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={t("الاسم الكامل")} error={fieldErrors.fullName} errorId="sign-up-name-error">
+          <Input
+            name="fullName"
+            autoComplete="name"
+            required
+            aria-invalid={!!fieldErrors.fullName}
+            aria-describedby={fieldErrors.fullName ? "sign-up-name-error" : undefined}
+            onChange={() => clearFieldError("fullName")}
+          />
+        </Field>
+        <Field
+          label={t("البريد الإلكتروني")}
+          error={fieldErrors.email}
+          errorId="sign-up-email-error"
         >
-          {submitting ? t("جاري إنشاء الحساب...") : t("إنشاء حساب")}
-        </button>
-      </form>
-    </section>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            aria-invalid={!!fieldErrors.email}
+            aria-describedby={fieldErrors.email ? "sign-up-email-error" : undefined}
+            onChange={() => clearFieldError("email")}
+          />
+        </Field>
+        <Field
+          label={t("كلمة المرور")}
+          error={fieldErrors.password}
+          errorId="sign-up-password-error"
+          hint={t("6 أحرف على الأقل.")}
+          hintId="sign-up-password-hint"
+        >
+          <PasswordField
+            name="password"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            required
+            error={fieldErrors.password}
+            errorId="sign-up-password-error"
+            aria-describedby={fieldErrors.password ? undefined : "sign-up-password-hint"}
+            onChange={() => clearFieldError("password")}
+          />
+        </Field>
+        <Field
+          label={t("تأكيد كلمة المرور")}
+          error={fieldErrors.confirmPassword}
+          errorId="sign-up-confirm-error"
+        >
+          <PasswordField
+            name="confirmPassword"
+            autoComplete="new-password"
+            required
+            error={fieldErrors.confirmPassword}
+            errorId="sign-up-confirm-error"
+            onChange={() => clearFieldError("confirmPassword")}
+          />
+        </Field>
+        <Field
+          label={t("رقم الهاتف (اختياري)")}
+          error={fieldErrors.phone}
+          errorId="sign-up-phone-error"
+        >
+          <Input
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            aria-invalid={!!fieldErrors.phone}
+            aria-describedby={fieldErrors.phone ? "sign-up-phone-error" : undefined}
+            onChange={() => clearFieldError("phone")}
+          />
+        </Field>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">{t("نوع الحساب")}</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {roles.map((option) => (
+            <ChoiceRadio
+              key={option.value}
+              name="role"
+              value={option.value}
+              checked={role === option.value}
+              onChange={() => setRole(option.value)}
+            >
+              {t(option.label)}
+            </ChoiceRadio>
+          ))}
+        </div>
+      </fieldset>
+
+      {role !== "patient" && (
+        <Notice>
+          {t(
+            "اختيار الطبيب أو التمريض يحفظ طلبك مع بيانات التسجيل فقط؛ لا تُمنح صلاحيات الكادر قبل إعداد وموافقة الأدمن.",
+          )}
+        </Notice>
+      )}
+
+      {error && <Notice tone="error">{error}</Notice>}
+      <Button type="submit" size="lg" loading={submitting} className="justify-self-start">
+        {submitting ? t("جاري إنشاء الحساب...") : t("إنشاء حساب")}
+      </Button>
+    </form>
   );
 }
